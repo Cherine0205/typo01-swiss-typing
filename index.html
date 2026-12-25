@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYPO/01 — 瑞士国际主义打字测试</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell" id="app">
+    <!-- 顶部网格导航栏 -->
+    <header class="topbar">
+      <div class="cell brand-cell">
+        <button class="brand-btn" id="brandBtn" type="button" title="重置测试">
+          TYPO/01
+        </button>
+        <span class="brand-spec">SWISS · GRID 12</span>
+      </div>
+
+      <nav class="cell control-cell" aria-label="测试时长或长度">
+        <div class="option-group" id="modeValuesGroup">
+          <button class="opt-btn" data-val="15" type="button">15S</button>
+          <button class="opt-btn is-active" data-val="30" type="button">30S</button>
+          <button class="opt-btn" data-val="60" type="button">60S</button>
+          <button class="opt-btn" data-val="120" type="button">120S</button>
+        </div>
+      </nav>
+
+      <nav class="cell control-cell lang-cell" aria-label="语言切换">
+        <div class="option-group" id="langGroup">
+          <button class="opt-btn" data-lang="en" type="button">EN</button>
+          <button class="opt-btn is-active" data-lang="zh" type="button">ZH</button>
+        </div>
+      </nav>
+
+      <nav class="cell control-cell corpus-cell" aria-label="词库类型">
+        <button class="mode-cycle-btn" id="corpusBtn" type="button" title="切换词库类型">
+          <span class="mode-index" id="corpusIndex">01</span>
+          <span class="mode-sep">/</span>
+          <span class="mode-label" id="corpusLabel">WORDS</span>
+        </button>
+      </nav>
+
+      <div class="cell action-cell">
+        <button class="restart-btn" id="restartBtn" type="button">RESTART ↵</button>
+      </div>
+    </header>
+
+    <!-- 数据面板行 (3列核心指标) -->
+    <section class="kpi-grid" aria-label="实时统计">
+      <div class="kpi-cell">
+        <div class="kpi-head">
+          <span class="kpi-label" id="speedLabel">WPM</span>
+          <span class="kpi-sub" id="bestBadge">BEST —</span>
+        </div>
+        <div class="kpi-value" id="wpmValue">0</div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-head">
+          <span class="kpi-label">ACC</span>
+          <span class="kpi-sub" id="streakBadge">STREAK 0</span>
+        </div>
+        <div class="kpi-value" id="accValue">100.0%</div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-head">
+          <span class="kpi-label" id="timerLabel">TIME</span>
+          <span class="kpi-sub" id="progressBadge">00%</span>
+        </div>
+        <div class="kpi-value" id="timeValue">00:30</div>
+      </div>
+    </section>
+
+    <!-- 主内容区域：打字视图 / 成绩单视图 -->
+    <main class="stage" id="stage">
+      <!-- 打字测试界面 -->
+      <div class="typing-view" id="typingView">
+        <div class="stage-meta">
+          <div class="meta-left">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">READY — START TYPING</span>
+          </div>
+          <div class="meta-right">
+            <button class="mini-toggle" id="punctBtn" type="button" title="中文标点自动兼容半角">
+              PUNCT: AUTO
+            </button>
+            <button class="mini-toggle" id="soundBtn" type="button" title="开关机械键盘音效">
+              SFX: OFF
+            </button>
+            <button class="mini-toggle" id="strictBtn" type="button" title="切换模式：时间 / 词数">
+              MODE: TIME
+            </button>
+          </div>
+        </div>
+
+        <!-- 打字区域外壳（含印刷裁切十字线） -->
+        <div class="typing-box" id="typingBox" tabindex="-1">
+          <span class="crop-mark crop-tl" aria-hidden="true">+</span>
+          <span class="crop-mark crop-tr" aria-hidden="true">+</span>
+          <span class="crop-mark crop-bl" aria-hidden="true">+</span>
+          <span class="crop-mark crop-br" aria-hidden="true">+</span>
+
+          <!-- 隐藏输入框，完整支持英文与中文 IME 组词 -->
+          <textarea
+            id="hiddenInput"
+            class="hidden-input"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-label="打字输入框"
+          ></textarea>
+
+          <!-- 可视文本流 -->
+          <div class="text-viewport" id="textViewport">
+            <div class="text-flow" id="textFlow"></div>
+          </div>
+
+          <!-- 中文输入法正在组词的预览条 -->
+          <div class="ime-bar is-hidden" id="imeBar">
+            <span class="ime-tag">IME</span>
+            <span class="ime-text" id="imeText"></span>
+          </div>
+
+          <!-- 失焦遮罩提示 -->
+          <div class="focus-overlay is-hidden" id="focusOverlay">
+            <div class="focus-msg">CLICK OR PRESS ANY KEY TO RESUME</div>
+          </div>
+        </div>
+
+        <!-- 实时速度脉冲条 + 细斜线排纹进度轨道 -->
+        <div class="rhythm-strip" aria-hidden="true">
+          <div class="rhythm-meta">
+            <span>LIVE RHYTHM</span>
+            <span id="rhythmPeak">PEAK 0</span>
+          </div>
+          <div class="rhythm-bars" id="rhythmBars"></div>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- 测试完成：瑞士展览门票式成绩单 -->
+      <div class="result-view is-hidden" id="resultView" aria-live="polite">
+        <div class="result-header">
+          <div class="result-title-group">
+            <span class="result-tag" id="resultTag">SESSION REPORT / EN · WORDS · 30S</span>
+            <h2 class="result-headline" id="resultHeadline">TEST COMPLETE</h2>
+          </div>
+          <div class="result-actions">
+            <button class="btn-solid" id="nextTestBtn" type="button">NEXT TEST [TAB]</button>
+            <button class="btn-outline" id="retryTestBtn" type="button">RETRY SAME</button>
+            <button class="btn-outline" id="copyResultBtn" type="button">COPY</button>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-stat">
+            <div class="rs-label" id="resSpeedLabel">NET WPM</div>
+            <div class="rs-val rs-accent" id="resWpm">0</div>
+          </div>
+          <div class="result-stat">
+            <div class="rs-label">ACCURACY</div>
+            <div class="rs-val" id="resAcc">100.0%</div>
+          </div>
+          <div class="result-stat">
+            <div class="rs-label" id="resRawLabel">RAW SPEED</div>
+            <div class="rs-val" id="resRaw">0</div>
+          </div>
+          <div class="result-stat">
+            <div class="rs-label">CHARS (OK / ERR)</div>
+            <div class="rs-val" id="resChars">0 / 0</div>
+          </div>
+          <div class="result-stat">
+            <div class="rs-label">MAX STREAK</div>
+            <div class="rs-val" id="resStreak">0</div>
+          </div>
+          <div class="result-stat">
+            <div class="rs-label">CONSISTENCY</div>
+            <div class="rs-val" id="resConsistency">—</div>
+          </div>
+        </div>
+
+        <!-- 逐秒速度折线图 -->
+        <div class="chart-panel">
+          <div class="chart-head">
+            <span class="chart-title" id="chartTitle">SPEED TIMELINE (WPM / SEC)</span>
+            <span class="chart-meta" id="chartMeta">PEAK —</span>
+          </div>
+          <div class="chart-wrap" id="chartWrap"></div>
+        </div>
+
+        <!-- 最近历史记录 -->
+        <div class="history-panel" id="historyPanel">
+          <div class="history-head">
+            <span>RECENT SESSIONS</span>
+            <button class="mini-toggle" id="clearHistoryBtn" type="button">CLEAR</button>
+          </div>
+          <div class="history-table" id="historyTable"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 底部状态栏 -->
+    <footer class="footerbar">
+      <div class="foot-left">
+        <span><kbd>TAB</kbd> — RESTART</span>
+        <span class="foot-sep">/</span>
+        <span><kbd>ESC</kbd> — FOCUS</span>
+        <span class="foot-sep">/</span>
+        <span><kbd>ALT+L</kbd> — EN·ZH</span>
+        <span class="foot-sep">/</span>
+        <span><kbd>ALT+M</kbd> — CORPUS</span>
+      </div>
+      <div class="foot-right">
+        <span id="corpusStats">CORPUS: —</span>
+        <span class="foot-sep">/</span>
+        <span>GRID 12-COL / 1.0</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="words-en.js"></script>
+  <script src="words-zh.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
