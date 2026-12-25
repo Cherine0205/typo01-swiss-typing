@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "typo-typing",
     "public": ".",
     "ignore": [
       "firebase.json",
