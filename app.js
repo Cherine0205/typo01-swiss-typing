@@ -1498,7 +1498,7 @@
       } else if (rowDef.badge) {
         const badge = document.createElement("div");
         badge.className = "kb-badge-slot";
-        badge.innerHTML = `<span class="kb-badge-name">EVO 80</span><div class="kb-lightbar" id="evo80Lightbar"></div>`;
+        badge.innerHTML = `<div class="kb-lightbar" id="evo80Lightbar"></div>`;
         row.appendChild(badge);
         kbLightbarEl = badge.querySelector("#evo80Lightbar");
       } else if (rowDef.arrowsTop) {
