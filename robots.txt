@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://typo-typing.web.app/sitemap.xml
