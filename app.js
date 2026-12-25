@@ -9,19 +9,134 @@
   const CORPUS = window.TYPO_CORPUS || { en: { words: [], quotes: [], code: [] }, zh: { words: [], quotes: [], poems: [] } };
   const STORAGE_HISTORY = "typo01_history_v1";
   const STORAGE_BEST = "typo01_best_v1";
-  const STORAGE_PREFS = "typo01_prefs_v2";
+  const STORAGE_PREFS = "typo01_prefs_v3";
 
   const CORPUS_MODES = {
+    zh: [
+      { key: "words", index: "01", label: "词语" },
+      { key: "quotes", index: "02", label: "段落" },
+      { key: "poems", index: "03", label: "诗词" }
+    ],
     en: [
       { key: "words", index: "01", label: "WORDS" },
       { key: "quotes", index: "02", label: "QUOTES" },
       { key: "code", index: "03", label: "CODE" }
-    ],
-    zh: [
-      { key: "words", index: "01", label: "WORDS" },
-      { key: "quotes", index: "02", label: "QUOTES" },
-      { key: "poems", index: "03", label: "POEMS" }
     ]
+  };
+
+  const I18N = {
+    zh: {
+      brandSpec: "瑞士网格 · 12栏",
+      restartBtn: "重新开始 ↵",
+      speedLabel: "字/分",
+      unit: "字/分",
+      accLabel: "正确率",
+      timerLabelTime: "时间",
+      timerLabelLen: "进度",
+      bestPrefix: "最佳",
+      streakPrefix: "连击",
+      readyWords: "准备就绪 — 开始输入（词语间按空格）",
+      readyOther: "准备就绪 — 开始输入（支持拼音）",
+      running: "输入中 — 保持节奏",
+      punctAuto: "标点：自动",
+      punctExact: "标点：严格",
+      soundOn: "音效：开",
+      soundOff: "音效：关",
+      modeTime: "模式：计时",
+      modeLen: "模式：定长",
+      imeTag: "拼音",
+      focusMsg: "点击此处或按任意键继续输入",
+      rhythmLabel: "实时节奏",
+      peakPrefix: "峰值",
+      reportPrefix: "成绩单",
+      langName: "中文",
+      newBestTag: " · 新纪录",
+      headlineBest: "刷新纪录",
+      headlineDone: "测试完成",
+      nextTest: "下一轮 [TAB]",
+      retrySame: "重测本篇",
+      copy: "复制成绩",
+      copied: "已复制",
+      resSpeedLabel: "净速度 (字/分)",
+      resAccLabel: "正确率",
+      resRawLabel: "总速度 (字/分)",
+      resCharsLabel: "字符 (对 / 错)",
+      resStreakLabel: "最高连击",
+      resConsistencyLabel: "稳定性",
+      chartTitle: "速度曲线 (字/分 · 秒)",
+      historyTitle: "最近记录",
+      clearHistory: "清空记录",
+      historyEmpty: "暂无历史记录。",
+      historyHead: ["日期", "语言", "词库", "模式", "速度", "正确率"],
+      shortcuts: [
+        ["TAB", "重新开始"],
+        ["ESC", "聚焦输入"],
+        ["ALT+L", "切换中英"],
+        ["ALT+M", "切换词库"]
+      ],
+      gridMeta: "12栏网格 / 1.0",
+      timeSuffix: "秒",
+      lenSuffix: "字",
+      corpusSummary: (d) => `中文词库：${d.words.length} 词 · ${d.quotes.length} 段 · ${d.poems.length} 诗`,
+      copyLine: (corpusLabel, speed, acc, streak) =>
+        `TYPO/01 — 中文 · ${corpusLabel} | ${speed} 字/分 | 正确率 ${acc} | 最高连击 ${streak}`
+    },
+    en: {
+      brandSpec: "SWISS · GRID 12",
+      restartBtn: "RESTART ↵",
+      speedLabel: "WPM",
+      unit: "WPM",
+      accLabel: "ACC",
+      timerLabelTime: "TIME",
+      timerLabelLen: "PROGRESS",
+      bestPrefix: "BEST",
+      streakPrefix: "STREAK",
+      readyWords: "READY — START TYPING",
+      readyOther: "READY — START TYPING",
+      running: "RUNNING — IN PROGRESS",
+      punctAuto: "PUNCT: AUTO",
+      punctExact: "PUNCT: EXACT",
+      soundOn: "SFX: ON",
+      soundOff: "SFX: OFF",
+      modeTime: "MODE: TIME",
+      modeLen: "MODE: LENGTH",
+      imeTag: "IME",
+      focusMsg: "CLICK OR PRESS ANY KEY TO RESUME",
+      rhythmLabel: "LIVE RHYTHM",
+      peakPrefix: "PEAK",
+      reportPrefix: "SESSION REPORT",
+      langName: "EN",
+      newBestTag: " · NEW BEST",
+      headlineBest: "NEW RECORD",
+      headlineDone: "TEST COMPLETE",
+      nextTest: "NEXT TEST [TAB]",
+      retrySame: "RETRY SAME",
+      copy: "COPY",
+      copied: "COPIED",
+      resSpeedLabel: "NET WPM",
+      resAccLabel: "ACCURACY",
+      resRawLabel: "RAW SPEED",
+      resCharsLabel: "CHARS (OK / ERR)",
+      resStreakLabel: "MAX STREAK",
+      resConsistencyLabel: "CONSISTENCY",
+      chartTitle: "SPEED TIMELINE (WPM / SEC)",
+      historyTitle: "RECENT SESSIONS",
+      clearHistory: "CLEAR",
+      historyEmpty: "NO SESSIONS RECORDED YET.",
+      historyHead: ["DATE", "LANG", "CORPUS", "MODE", "SPEED", "ACC"],
+      shortcuts: [
+        ["TAB", "RESTART"],
+        ["ESC", "FOCUS"],
+        ["ALT+L", "EN·ZH"],
+        ["ALT+M", "CORPUS"]
+      ],
+      gridMeta: "GRID 12-COL / 1.0",
+      timeSuffix: "S",
+      lenSuffix: "W",
+      corpusSummary: (d) => `EN CORPUS: ${d.words.length} WORDS · ${d.quotes.length} QUOTES · ${d.code.length} CODE`,
+      copyLine: (corpusLabel, speed, acc, streak) =>
+        `TYPO/01 — EN · ${corpusLabel} | ${speed} WPM | ACC ${acc} | STREAK ${streak}`
+    }
   };
 
   const TIME_OPTIONS = [15, 30, 60, 120];
@@ -93,6 +208,7 @@
 
   const el = {
     brandBtn: $("brandBtn"),
+    brandSpec: $("brandSpec"),
     modeValuesGroup: $("modeValuesGroup"),
     langGroup: $("langGroup"),
     corpusBtn: $("corpusBtn"),
@@ -103,6 +219,7 @@
     speedLabel: $("speedLabel"),
     bestBadge: $("bestBadge"),
     wpmValue: $("wpmValue"),
+    accLabel: $("accLabel"),
     streakBadge: $("streakBadge"),
     accValue: $("accValue"),
     timerLabel: $("timerLabel"),
@@ -122,8 +239,11 @@
     textViewport: $("textViewport"),
     textFlow: $("textFlow"),
     imeBar: $("imeBar"),
+    imeTag: $("imeTag"),
     imeText: $("imeText"),
     focusOverlay: $("focusOverlay"),
+    focusMsg: $("focusMsg"),
+    rhythmLabel: $("rhythmLabel"),
     rhythmPeak: $("rhythmPeak"),
     rhythmBars: $("rhythmBars"),
     progressFill: $("progressFill"),
@@ -134,20 +254,37 @@
     retryTestBtn: $("retryTestBtn"),
     copyResultBtn: $("copyResultBtn"),
     resSpeedLabel: $("resSpeedLabel"),
+    resAccLabel: $("resAccLabel"),
     resWpm: $("resWpm"),
     resAcc: $("resAcc"),
     resRawLabel: $("resRawLabel"),
     resRaw: $("resRaw"),
+    resCharsLabel: $("resCharsLabel"),
     resChars: $("resChars"),
+    resStreakLabel: $("resStreakLabel"),
     resStreak: $("resStreak"),
+    resConsistencyLabel: $("resConsistencyLabel"),
     resConsistency: $("resConsistency"),
     chartTitle: $("chartTitle"),
     chartMeta: $("chartMeta"),
     chartWrap: $("chartWrap"),
+    historyTitle: $("historyTitle"),
     historyTable: $("historyTable"),
     clearHistoryBtn: $("clearHistoryBtn"),
-    corpusStats: $("corpusStats")
+    footShortcuts: $("footShortcuts"),
+    corpusStats: $("corpusStats"),
+    gridMeta: $("gridMeta")
   };
+
+  function t() {
+    return I18N[state.lang] || I18N.zh;
+  }
+
+  function currentCorpusLabel() {
+    const modes = CORPUS_MODES[state.lang];
+    const found = modes.find((m) => m.key === state.corpusKey) || modes[0];
+    return found.label;
+  }
 
   // =========================================================
   // Lightweight Mechanical SFX (Web Audio API)
@@ -419,6 +556,12 @@
   }
 
   function renderTopControls() {
+    const tr = t();
+    const isZh = state.lang === "zh";
+
+    el.brandSpec.textContent = tr.brandSpec;
+    el.restartBtn.textContent = tr.restartBtn;
+
     // Language buttons
     el.langGroup.querySelectorAll(".opt-btn").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.lang === state.lang);
@@ -433,7 +576,7 @@
       btn.type = "button";
       btn.className = "opt-btn" + (v === activeVal ? " is-active" : "");
       btn.dataset.val = String(v);
-      btn.textContent = state.modeType === "time" ? `${v}S` : state.lang === "zh" ? `${v}字` : `${v}W`;
+      btn.textContent = state.modeType === "time" ? `${v}${tr.timeSuffix}` : `${v}${tr.lenSuffix}`;
       btn.addEventListener("click", () => {
         if (state.modeType === "time") {
           state.timeLimit = v;
@@ -454,31 +597,49 @@
     el.corpusLabel.textContent = curMode.label;
 
     // Labels & toggles
-    const isZh = state.lang === "zh";
-    el.speedLabel.textContent = isZh ? "CPM" : "WPM";
-    el.timerLabel.textContent = state.modeType === "time" ? "TIME" : "PROGRESS";
+    el.speedLabel.textContent = tr.speedLabel;
+    el.accLabel.textContent = tr.accLabel;
+    el.timerLabel.textContent = state.modeType === "time" ? tr.timerLabelTime : tr.timerLabelLen;
+    el.imeTag.textContent = tr.imeTag;
+    el.focusMsg.textContent = tr.focusMsg;
+    el.rhythmLabel.textContent = tr.rhythmLabel;
+
     el.punctBtn.classList.toggle("is-hidden", !isZh);
-    el.punctBtn.textContent = state.punctAuto ? "PUNCT: AUTO" : "PUNCT: EXACT";
+    el.punctBtn.textContent = state.punctAuto ? tr.punctAuto : tr.punctExact;
     el.punctBtn.classList.toggle("is-on", state.punctAuto);
 
-    el.soundBtn.textContent = state.soundOn ? "SFX: ON" : "SFX: OFF";
+    el.soundBtn.textContent = state.soundOn ? tr.soundOn : tr.soundOff;
     el.soundBtn.classList.toggle("is-on", state.soundOn);
 
-    el.strictBtn.textContent = state.modeType === "time" ? "MODE: TIME" : "MODE: LENGTH";
+    el.strictBtn.textContent = state.modeType === "time" ? tr.modeTime : tr.modeLen;
     el.strictBtn.classList.toggle("is-on", state.modeType === "length");
 
+    // Static result labels
+    el.nextTestBtn.textContent = tr.nextTest;
+    el.retryTestBtn.textContent = tr.retrySame;
+    el.copyResultBtn.textContent = tr.copy;
+    el.resSpeedLabel.textContent = tr.resSpeedLabel;
+    el.resAccLabel.textContent = tr.resAccLabel;
+    el.resRawLabel.textContent = tr.resRawLabel;
+    el.resCharsLabel.textContent = tr.resCharsLabel;
+    el.resStreakLabel.textContent = tr.resStreakLabel;
+    el.resConsistencyLabel.textContent = tr.resConsistencyLabel;
+    el.historyTitle.textContent = tr.historyTitle;
+    el.clearHistoryBtn.textContent = tr.clearHistory;
+    el.gridMeta.textContent = tr.gridMeta;
+
+    // Footer shortcuts
+    el.footShortcuts.innerHTML = tr.shortcuts
+      .map(([k, label]) => `<span><kbd>${k}</kbd> — ${label}</span>`)
+      .join('<span class="foot-sep">/</span>');
+
     // Corpus stats footer
-    const enData = CORPUS.en || { words: [], quotes: [], code: [] };
-    const zhData = CORPUS.zh || { words: [], quotes: [], poems: [] };
-    if (isZh) {
-      el.corpusStats.textContent = `ZH CORPUS: ${zhData.words.length} WORDS · ${zhData.quotes.length} QUOTES · ${zhData.poems.length} POEMS`;
-    } else {
-      el.corpusStats.textContent = `EN CORPUS: ${enData.words.length} WORDS · ${enData.quotes.length} QUOTES · ${enData.code.length} CODE`;
-    }
+    const curData = CORPUS[state.lang] || { words: [], quotes: [], code: [], poems: [] };
+    el.corpusStats.textContent = tr.corpusSummary(curData);
 
     // Best badge
     const best = getBestScore();
-    el.bestBadge.textContent = best ? `BEST ${best.speed}` : "BEST —";
+    el.bestBadge.textContent = best ? `${tr.bestPrefix} ${best.speed}` : `${tr.bestPrefix} —`;
   }
 
   function formatTime(sec) {
@@ -515,10 +676,11 @@
   }
 
   function updateKPIs() {
+    const tr = t();
     const { nowElapsed, netSpeed, acc } = computeMetrics();
     el.wpmValue.textContent = state.phase === "idle" ? "0" : String(netSpeed);
     el.accValue.textContent = `${acc.toFixed(1)}%`;
-    el.streakBadge.textContent = `STREAK ${state.currentStreak}`;
+    el.streakBadge.textContent = `${tr.streakPrefix} ${state.currentStreak}`;
 
     let pct = 0;
     if (state.modeType === "time") {
@@ -557,7 +719,7 @@
     state.startTime = performance.now();
     state.lastSampleSecond = 0;
     el.statusDot.classList.add("is-running");
-    el.statusText.textContent = state.lang === "zh" ? "RUNNING — 正在输入" : "RUNNING — IN PROGRESS";
+    el.statusText.textContent = t().running;
 
     state.timerId = window.setInterval(() => {
       const elapsed = (performance.now() - state.startTime) / 1000;
@@ -671,8 +833,10 @@
     const m = state.phase === "running" ? computeMetrics() : { netSpeed: 0 };
     if (m.netSpeed > state.rhythmPeak) state.rhythmPeak = m.netSpeed;
     if (el.rhythmPeak) {
-      const unit = state.lang === "zh" ? "CPM" : "WPM";
-      el.rhythmPeak.textContent = state.phase === "idle" ? "PEAK 0" : `PEAK ${state.rhythmPeak} ${unit}`;
+      const tr = t();
+      el.rhythmPeak.textContent = state.phase === "idle"
+        ? `${tr.peakPrefix} 0`
+        : `${tr.peakPrefix} ${state.rhythmPeak} ${tr.unit}`;
     }
     for (let i = 0; i < bars.length; i++) {
       const v = state.rhythmSlots[i] || 0;
@@ -729,7 +893,7 @@
     el.imeBar.classList.add("is-hidden");
     el.imeText.textContent = "";
     el.statusDot.classList.remove("is-running");
-    el.statusText.textContent = state.lang === "zh" ? "READY — 开始输入（支持拼音）" : "READY — START TYPING";
+    el.statusText.textContent = state.corpusKey === "words" ? t().readyWords : t().readyOther;
     el.textFlow.dataset.shift = "0";
 
     el.resultView.classList.add("is-hidden");
@@ -770,10 +934,12 @@
     const consistency = calcConsistency(state.speedSeries);
     const isNewBest = updateBestScore(netSpeed, Number(acc.toFixed(1)));
 
-    const unit = state.lang === "zh" ? "CPM" : "WPM";
+    const tr = t();
+    const unit = tr.unit;
     const modeLabel = state.modeType === "time"
-      ? `${state.timeLimit}S`
-      : state.lang === "zh" ? `${state.lengthLimit}字` : `${state.lengthLimit}W`;
+      ? `${state.timeLimit}${tr.timeSuffix}`
+      : `${state.lengthLimit}${tr.lenSuffix}`;
+    const cLabel = currentCorpusLabel();
 
     pushHistory({
       ts: Date.now(),
@@ -781,28 +947,28 @@
       corpus: state.corpusKey.toUpperCase(),
       mode: modeLabel,
       speed: netSpeed,
-      unit,
+      unit: state.lang === "zh" ? "CPM" : "WPM",
       acc: Number(acc.toFixed(1)),
       streak: state.maxStreak
     });
 
     // Render result ticket
-    el.resultTag.textContent = `SESSION REPORT / ${state.lang.toUpperCase()} · ${state.corpusKey.toUpperCase()} · ${modeLabel}${isNewBest ? " · NEW BEST" : ""}`;
-    el.resultHeadline.textContent = isNewBest ? "NEW RECORD" : "TEST COMPLETE";
-    el.resSpeedLabel.textContent = `NET ${unit}`;
+    el.resultTag.textContent = `${tr.reportPrefix} / ${tr.langName} · ${cLabel} · ${modeLabel}${isNewBest ? tr.newBestTag : ""}`;
+    el.resultHeadline.textContent = isNewBest ? tr.headlineBest : tr.headlineDone;
+    el.resSpeedLabel.textContent = tr.resSpeedLabel;
     el.resWpm.textContent = String(netSpeed);
     el.resAcc.textContent = `${acc.toFixed(1)}%`;
-    el.resRawLabel.textContent = `RAW ${unit}`;
+    el.resRawLabel.textContent = tr.resRawLabel;
     el.resRaw.textContent = String(rawSpeed);
     el.resChars.textContent = `${okCount} / ${errCount}`;
     el.resStreak.textContent = String(state.maxStreak);
     el.resConsistency.textContent = consistency === null ? "—" : `${consistency}%`;
-    el.chartTitle.textContent = `SPEED TIMELINE (${unit} / SEC)`;
+    el.chartTitle.textContent = tr.chartTitle;
 
     renderChart(state.speedSeries, unit);
     renderHistory();
 
-    el.bestBadge.textContent = `BEST ${getBestScore()?.speed ?? netSpeed}`;
+    el.bestBadge.textContent = `${tr.bestPrefix} ${getBestScore()?.speed ?? netSpeed}`;
     el.typingView.classList.add("is-hidden");
     el.resultView.classList.remove("is-hidden");
   }
@@ -820,7 +986,7 @@
     const maxVal = Math.max(20, ...series.map((d) => Math.max(d.wpm, d.raw)));
     const yMax = Math.ceil(maxVal / 10) * 10;
     const peak = Math.max(...series.map((d) => d.wpm));
-    el.chartMeta.textContent = `PEAK ${peak} ${unit}`;
+    el.chartMeta.textContent = `${t().peakPrefix} ${peak} ${unit}`;
 
     const xOf = (idx) => (series.length <= 1 ? padL + iw / 2 : padL + (idx / (series.length - 1)) * iw);
     const yOf = (val) => padT + ih - (val / yMax) * ih;
@@ -859,33 +1025,38 @@
   }
 
   function renderHistory() {
+    const tr = t();
     const list = loadJSON(STORAGE_HISTORY, []);
     if (list.length === 0) {
-      el.historyTable.innerHTML = `<div class="history-empty">NO SESSIONS RECORDED YET.</div>`;
+      el.historyTable.innerHTML = `<div class="history-empty">${tr.historyEmpty}</div>`;
       return;
     }
 
     const head = `
       <div class="history-row is-head">
-        <span>DATE</span>
-        <span>LANG</span>
-        <span>CORPUS</span>
-        <span>MODE</span>
-        <span>SPEED</span>
-        <span>ACC</span>
+        ${tr.historyHead.map((h) => `<span>${h}</span>`).join("")}
       </div>
     `;
+
+    const corpusNameMap = {
+      WORDS: state.lang === "zh" ? "词语" : "WORDS",
+      QUOTES: state.lang === "zh" ? "段落" : "QUOTES",
+      POEMS: state.lang === "zh" ? "诗词" : "POEMS",
+      CODE: state.lang === "zh" ? "代码" : "CODE"
+    };
 
     const rows = list.slice(0, 6).map((r) => {
       const dt = new Date(r.ts);
       const stamp = `${String(dt.getMonth() + 1).padStart(2, "0")}/${String(dt.getDate()).padStart(2, "0")} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+      const langDisplay = state.lang === "zh" ? (r.lang === "ZH" ? "中文" : "英文") : r.lang;
+      const unitDisplay = state.lang === "zh" ? (r.unit === "CPM" ? "字/分" : r.unit) : r.unit;
       return `
         <div class="history-row">
           <span>${stamp}</span>
-          <span>${r.lang}</span>
-          <span>${r.corpus}</span>
+          <span>${langDisplay}</span>
+          <span>${corpusNameMap[r.corpus] || r.corpus}</span>
           <span>${r.mode}</span>
-          <span>${r.speed} ${r.unit}</span>
+          <span>${r.speed} ${unitDisplay}</span>
           <span>${Number(r.acc).toFixed(1)}%</span>
         </div>
       `;
@@ -929,12 +1100,12 @@
     el.retryTestBtn.addEventListener("click", () => restart(false));
 
     el.copyResultBtn.addEventListener("click", () => {
-      const unit = state.lang === "zh" ? "CPM" : "WPM";
-      const text = `TYPO/01 — ${state.lang.toUpperCase()} · ${state.corpusKey.toUpperCase()} | ${el.resWpm.textContent} ${unit} | ACC ${el.resAcc.textContent} | STREAK ${el.resStreak.textContent}`;
+      const tr = t();
+      const text = tr.copyLine(currentCorpusLabel(), el.resWpm.textContent, el.resAcc.textContent, el.resStreak.textContent);
       if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(() => {
-          el.copyResultBtn.textContent = "COPIED";
-          setTimeout(() => (el.copyResultBtn.textContent = "COPY"), 1400);
+          el.copyResultBtn.textContent = tr.copied;
+          setTimeout(() => (el.copyResultBtn.textContent = t().copy), 1400);
         }).catch(() => {});
       }
     });
