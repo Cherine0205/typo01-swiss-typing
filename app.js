@@ -45,6 +45,10 @@
       running: "输入中 — 保持节奏",
       punctAuto: "标点：自动",
       punctExact: "标点：严格",
+      kbOn: "键盘：开",
+      kbOff: "键盘：关",
+      kbHint: "实时物理键位反馈 · SWISS EDITION",
+      kbKeyPrefix: "键位",
       soundOn: "音效：开",
       soundOff: "音效：关",
       modeTime: "模式：计时",
@@ -106,6 +110,10 @@
       running: "RUNNING — IN PROGRESS",
       punctAuto: "PUNCT: AUTO",
       punctExact: "PUNCT: EXACT",
+      kbOn: "KB: ON",
+      kbOff: "KB: OFF",
+      kbHint: "LIVE PHYSICAL KEYMAP · SWISS EDITION",
+      kbKeyPrefix: "KEY",
       soundOn: "SFX: ON",
       soundOff: "SFX: OFF",
       modeTime: "MODE: TIME",
@@ -183,6 +191,7 @@
     timeLimit: 30,
     lengthLimit: 60,
     punctAuto: true,
+    kbVisible: true,
     soundOn: false,
 
     // Rhythm sparkline ring buffer (32 bars)
@@ -242,6 +251,11 @@
     statusDot: $("statusDot"),
     statusText: $("statusText"),
     punctBtn: $("punctBtn"),
+    kbToggleBtn: $("kbToggleBtn"),
+    kbSection: $("kbSection"),
+    kbLastKey: $("kbLastKey"),
+    kbHint: $("kbHint"),
+    evo80Plate: $("evo80Plate"),
     soundBtn: $("soundBtn"),
     strictBtn: $("strictBtn"),
 
@@ -376,6 +390,7 @@
       timeLimit: state.timeLimit,
       lengthLimit: state.lengthLimit,
       punctAuto: state.punctAuto,
+      kbVisible: state.kbVisible,
       soundOn: state.soundOn
     });
   }
@@ -394,6 +409,7 @@
       state.lengthLimit = LENGTH_OPTIONS[state.lang][1];
     }
     if (typeof p.punctAuto === "boolean") state.punctAuto = p.punctAuto;
+    if (typeof p.kbVisible === "boolean") state.kbVisible = p.kbVisible;
     if (typeof p.soundOn === "boolean") state.soundOn = p.soundOn;
   }
 
@@ -646,6 +662,11 @@
     el.punctBtn.textContent = state.punctAuto ? tr.punctAuto : tr.punctExact;
     el.punctBtn.classList.toggle("is-on", state.punctAuto);
 
+    el.kbToggleBtn.textContent = state.kbVisible ? tr.kbOn : tr.kbOff;
+    el.kbToggleBtn.classList.toggle("is-on", state.kbVisible);
+    el.kbSection.classList.toggle("is-hidden", !state.kbVisible);
+    el.kbHint.textContent = tr.kbHint;
+
     el.soundBtn.textContent = state.soundOn ? tr.soundOn : tr.soundOff;
     el.soundBtn.classList.toggle("is-on", state.soundOn);
 
@@ -758,6 +779,7 @@
     state.lastSampleSecond = 0;
     el.statusDot.classList.add("is-running");
     el.statusText.textContent = t().running;
+    if (kbLightbarEl) kbLightbarEl.classList.add("is-running");
 
     state.timerId = window.setInterval(() => {
       const elapsed = (performance.now() - state.startTime) / 1000;
@@ -820,6 +842,7 @@
         sp.classList.add(targetChar === " " ? "is-err-space" : "is-err");
         playKeySound(true);
         recordRhythmPulse(true);
+        flashKeyboardError();
       }
 
       state.cursor++;
@@ -932,6 +955,7 @@
     el.imeText.textContent = "";
     el.statusDot.classList.remove("is-running");
     el.statusText.textContent = state.corpusKey === "words" ? t().readyWords : t().readyOther;
+    if (kbLightbarEl) kbLightbarEl.classList.remove("is-running");
     el.textFlow.dataset.shift = "0";
 
     el.resultView.classList.add("is-hidden");
@@ -961,6 +985,7 @@
     state.phase = "finished";
     el.imeBar.classList.add("is-hidden");
     el.statusDot.classList.remove("is-running");
+    if (kbLightbarEl) kbLightbarEl.classList.remove("is-running");
 
     const { okCount, errCount, netSpeed, rawSpeed, acc } = computeMetrics();
     if (state.speedSeries.length === 0) {
@@ -1159,6 +1184,13 @@
       focusInput();
     });
 
+    el.kbToggleBtn.addEventListener("click", () => {
+      state.kbVisible = !state.kbVisible;
+      savePrefs();
+      renderTopControls();
+      focusInput();
+    });
+
     el.soundBtn.addEventListener("click", () => {
       state.soundOn = !state.soundOn;
       if (state.soundOn) ensureAudio();
@@ -1279,6 +1311,265 @@
   }
 
   // =========================================================
+  // EvO80 80% TKL Virtual Keyboard (Real-time Physical Keymap)
+  // =========================================================
+  const kbKeyMap = new Map();
+  let kbLightbarEl = null;
+  let kbLastCode = null;
+  let kbLightTimer = null;
+
+  const EVO80_ROWS = [
+    {
+      cls: "kb-row kb-row-f",
+      main: [
+        { code: "Escape", label: "ESC", w: 1, cls: "is-accent" },
+        { gap: 0.72 },
+        { code: "F1", label: "F1", w: 1 },
+        { code: "F2", label: "F2", w: 1 },
+        { code: "F3", label: "F3", w: 1 },
+        { code: "F4", label: "F4", w: 1 },
+        { gap: 0.5 },
+        { code: "F5", label: "F5", w: 1, cls: "is-mod" },
+        { code: "F6", label: "F6", w: 1, cls: "is-mod" },
+        { code: "F7", label: "F7", w: 1, cls: "is-mod" },
+        { code: "F8", label: "F8", w: 1, cls: "is-mod" },
+        { gap: 0.5 },
+        { code: "F9", label: "F9", w: 1 },
+        { code: "F10", label: "F10", w: 1 },
+        { code: "F11", label: "F11", w: 1 },
+        { code: "F12", label: "F12", w: 1 }
+      ],
+      nav: [
+        { code: "PrintScreen", label: "PRT", w: 1, cls: "is-mod" },
+        { code: "ScrollLock", label: "SCR", w: 1, cls: "is-mod" },
+        { code: "Pause", label: "PAU", w: 1, cls: "is-mod" }
+      ]
+    },
+    {
+      cls: "kb-row",
+      main: [
+        { code: "Backquote", label: "`", sub: "~", w: 1 },
+        { code: "Digit1", label: "1", sub: "!", w: 1 },
+        { code: "Digit2", label: "2", sub: "@", w: 1 },
+        { code: "Digit3", label: "3", sub: "#", w: 1 },
+        { code: "Digit4", label: "4", sub: "$", w: 1 },
+        { code: "Digit5", label: "5", sub: "%", w: 1 },
+        { code: "Digit6", label: "6", sub: "^", w: 1 },
+        { code: "Digit7", label: "7", sub: "&", w: 1 },
+        { code: "Digit8", label: "8", sub: "*", w: 1 },
+        { code: "Digit9", label: "9", sub: "(", w: 1 },
+        { code: "Digit0", label: "0", sub: ")", w: 1 },
+        { code: "Minus", label: "-", sub: "_", w: 1 },
+        { code: "Equal", label: "=", sub: "+", w: 1 },
+        { code: "Backspace", label: "BKSP", w: 2, cls: "is-mod" }
+      ],
+      nav: [
+        { code: "Insert", label: "INS", w: 1, cls: "is-mod" },
+        { code: "Home", label: "HOME", w: 1, cls: "is-mod" },
+        { code: "PageUp", label: "PGUP", w: 1, cls: "is-mod" }
+      ]
+    },
+    {
+      cls: "kb-row",
+      main: [
+        { code: "Tab", label: "TAB", w: 1.5, cls: "is-mod" },
+        { code: "KeyQ", label: "Q", w: 1 },
+        { code: "KeyW", label: "W", w: 1 },
+        { code: "KeyE", label: "E", w: 1 },
+        { code: "KeyR", label: "R", w: 1 },
+        { code: "KeyT", label: "T", w: 1 },
+        { code: "KeyY", label: "Y", w: 1 },
+        { code: "KeyU", label: "U", w: 1 },
+        { code: "KeyI", label: "I", w: 1 },
+        { code: "KeyO", label: "O", w: 1 },
+        { code: "KeyP", label: "P", w: 1 },
+        { code: "BracketLeft", label: "[", sub: "{", w: 1 },
+        { code: "BracketRight", label: "]", sub: "}", w: 1 },
+        { code: "Backslash", label: "\\", sub: "|", w: 1.5, cls: "is-mod" }
+      ],
+      nav: [
+        { code: "Delete", label: "DEL", w: 1, cls: "is-mod" },
+        { code: "End", label: "END", w: 1, cls: "is-mod" },
+        { code: "PageDown", label: "PGDN", w: 1, cls: "is-mod" }
+      ]
+    },
+    {
+      cls: "kb-row",
+      main: [
+        { code: "CapsLock", label: "CAPS", w: 1.75, cls: "is-mod" },
+        { code: "KeyA", label: "A", w: 1 },
+        { code: "KeyS", label: "S", w: 1 },
+        { code: "KeyD", label: "D", w: 1 },
+        { code: "KeyF", label: "F", w: 1, cls: "is-home" },
+        { code: "KeyG", label: "G", w: 1 },
+        { code: "KeyH", label: "H", w: 1 },
+        { code: "KeyJ", label: "J", w: 1, cls: "is-home" },
+        { code: "KeyK", label: "K", w: 1 },
+        { code: "KeyL", label: "L", w: 1 },
+        { code: "Semicolon", label: ";", sub: ":", w: 1 },
+        { code: "Quote", label: "'", sub: '"', w: 1 },
+        { code: "Enter", label: "ENTER", w: 2.25, cls: "is-dark" }
+      ],
+      badge: true
+    },
+    {
+      cls: "kb-row",
+      main: [
+        { code: "ShiftLeft", label: "SHIFT", w: 2.25, cls: "is-mod" },
+        { code: "KeyZ", label: "Z", w: 1 },
+        { code: "KeyX", label: "X", w: 1 },
+        { code: "KeyC", label: "C", w: 1 },
+        { code: "KeyV", label: "V", w: 1 },
+        { code: "KeyB", label: "B", w: 1 },
+        { code: "KeyN", label: "N", w: 1 },
+        { code: "KeyM", label: "M", w: 1 },
+        { code: "Comma", label: ",", sub: "<", w: 1 },
+        { code: "Period", label: ".", sub: ">", w: 1 },
+        { code: "Slash", label: "/", sub: "?", w: 1 },
+        { code: "ShiftRight", label: "SHIFT", w: 2.75, cls: "is-mod" }
+      ],
+      arrowsTop: true
+    },
+    {
+      cls: "kb-row",
+      main: [
+        { code: "ControlLeft", label: "CTRL", w: 1.25, cls: "is-mod" },
+        { code: "MetaLeft", label: "WIN", w: 1.25, cls: "is-mod" },
+        { code: "AltLeft", label: "ALT", w: 1.25, cls: "is-mod" },
+        { code: "Space", label: "SPACE", w: 6.25 },
+        { code: "AltRight", label: "ALT", w: 1.25, cls: "is-mod" },
+        { code: "Fn", label: "FN", w: 1.25, cls: "is-mod" },
+        { code: "ContextMenu", label: "MENU", w: 1.25, cls: "is-mod" },
+        { code: "ControlRight", label: "CTRL", w: 1.25, cls: "is-mod" }
+      ],
+      arrowsBot: true
+    }
+  ];
+
+  function createKeyEl(k) {
+    const div = document.createElement("div");
+    div.className = "kb-key" + (k.cls ? " " + k.cls : "");
+    div.style.flex = String(k.w || 1);
+    if (k.code) {
+      div.dataset.code = k.code;
+      kbKeyMap.set(k.code, div);
+    }
+    if (k.sub) {
+      div.innerHTML = `<span class="sub">${k.sub}</span><span>${k.label}</span>`;
+    } else {
+      div.textContent = k.label;
+    }
+    return div;
+  }
+
+  function buildEvO80() {
+    if (!el.evo80Plate) return;
+    el.evo80Plate.innerHTML = "";
+    kbKeyMap.clear();
+
+    EVO80_ROWS.forEach((rowDef) => {
+      const row = document.createElement("div");
+      row.className = rowDef.cls;
+
+      // Main 15u cluster
+      const mainCluster = document.createElement("div");
+      mainCluster.className = "kb-cluster";
+      rowDef.main.forEach((k) => {
+        if (k.gap) {
+          const sp = document.createElement("div");
+          sp.style.flex = String(k.gap);
+          mainCluster.appendChild(sp);
+        } else {
+          mainCluster.appendChild(createKeyEl(k));
+        }
+      });
+      row.appendChild(mainCluster);
+
+      // Middle physical gap between main & nav cluster
+      const midGap = document.createElement("div");
+      row.appendChild(midGap);
+
+      // Right 3u cluster
+      if (rowDef.nav) {
+        const navCluster = document.createElement("div");
+        navCluster.className = "kb-cluster";
+        rowDef.nav.forEach((k) => navCluster.appendChild(createKeyEl(k)));
+        row.appendChild(navCluster);
+      } else if (rowDef.badge) {
+        const badge = document.createElement("div");
+        badge.className = "kb-badge-slot";
+        badge.innerHTML = `<span class="kb-badge-name">EVO 80</span><div class="kb-lightbar" id="evo80Lightbar"></div>`;
+        row.appendChild(badge);
+        kbLightbarEl = badge.querySelector("#evo80Lightbar");
+      } else if (rowDef.arrowsTop) {
+        const aTop = document.createElement("div");
+        aTop.className = "kb-arrow-top";
+        aTop.appendChild(document.createElement("div"));
+        const up = createKeyEl({ code: "ArrowUp", label: "↑", w: 1, cls: "is-mod kb-key-fill" });
+        aTop.appendChild(up);
+        aTop.appendChild(document.createElement("div"));
+        row.appendChild(aTop);
+      } else if (rowDef.arrowsBot) {
+        const aBot = document.createElement("div");
+        aBot.className = "kb-arrow-bot";
+        aBot.appendChild(createKeyEl({ code: "ArrowLeft", label: "←", w: 1, cls: "is-mod kb-key-fill" }));
+        aBot.appendChild(createKeyEl({ code: "ArrowDown", label: "↓", w: 1, cls: "is-mod kb-key-fill" }));
+        aBot.appendChild(createKeyEl({ code: "ArrowRight", label: "→", w: 1, cls: "is-mod kb-key-fill" }));
+        row.appendChild(aBot);
+      }
+
+      el.evo80Plate.appendChild(row);
+    });
+  }
+
+  function pulseLightbar() {
+    if (!kbLightbarEl) return;
+    kbLightbarEl.classList.add("is-pulse");
+    if (kbLightTimer) clearTimeout(kbLightTimer);
+    kbLightTimer = setTimeout(() => {
+      kbLightbarEl && kbLightbarEl.classList.remove("is-pulse");
+    }, 140);
+  }
+
+  function setKeyPressed(code, pressed, keyLabel) {
+    const kEl = kbKeyMap.get(code);
+    if (kEl) {
+      kEl.classList.toggle("is-pressed", pressed);
+    }
+    if (pressed) {
+      kbLastCode = code;
+      if (el.kbLastKey) {
+        const pretty = kEl ? (kEl.querySelector("span:last-child")?.textContent || kEl.textContent) : (keyLabel || code);
+        el.kbLastKey.textContent = `${t().kbKeyPrefix} ${String(pretty).toUpperCase()}`;
+      }
+      pulseLightbar();
+    }
+  }
+
+  function flashKeyboardError() {
+    pulseLightbar();
+    if (!kbLastCode) return;
+    const kEl = kbKeyMap.get(kbLastCode);
+    if (!kEl) return;
+    kEl.classList.add("is-err-flash");
+    setTimeout(() => kEl.classList.remove("is-err-flash"), 190);
+  }
+
+  function bindKeyboardVisualizer() {
+    window.addEventListener("keydown", (e) => {
+      setKeyPressed(e.code, true, e.key);
+    }, true);
+
+    window.addEventListener("keyup", (e) => {
+      setKeyPressed(e.code, false);
+    }, true);
+
+    window.addEventListener("blur", () => {
+      kbKeyMap.forEach((node) => node.classList.remove("is-pressed"));
+    });
+  }
+
+  // =========================================================
   // Boot
   // =========================================================
   function init() {
@@ -1289,6 +1580,8 @@
       CORPUS.zh.words = [...new Set(CORPUS.zh.words)];
     }
     buildRhythmBars();
+    buildEvO80();
+    bindKeyboardVisualizer();
     loadPrefs();
     bindEvents();
     restart(true);
