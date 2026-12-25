@@ -91,8 +91,26 @@ button {
 .cell {
   display: flex;
   align-items: center;
-  padding: 0 28px;
+  padding: 0 24px;
   border-left: 1px solid var(--line);
+}
+
+.control-cell {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 20px;
+}
+
+.cell-kicker {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  text-transform: uppercase;
+  line-height: 1;
 }
 
 .cell:first-child {
@@ -329,6 +347,86 @@ button {
 .mini-toggle.is-on::before {
   content: "▪ ";
   color: var(--accent);
+}
+
+/* Type Hint Switch Bar (Visual affordance for switching typing modes) */
+.type-hint-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 0 6px;
+  margin-bottom: 6px;
+}
+
+.hint-lead {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.hint-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hint-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  padding: 5px 11px;
+  border: 1px solid var(--line-soft);
+  color: var(--muted);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.hint-pill:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.hint-pill .pill-num {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.hint-pill.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.hint-pill.is-active::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+}
+
+.hint-desc {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-left: auto;
+}
+
+@media (max-width: 780px) {
+  .hint-desc {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 /* =========================================================

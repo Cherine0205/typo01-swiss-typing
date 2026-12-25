@@ -24,6 +24,7 @@
       </div>
 
       <nav class="cell control-cell" aria-label="测试时长或长度">
+        <span class="cell-kicker" id="kickerMode">时长</span>
         <div class="option-group" id="modeValuesGroup">
           <button class="opt-btn" data-val="15" type="button">15秒</button>
           <button class="opt-btn is-active" data-val="30" type="button">30秒</button>
@@ -33,18 +34,20 @@
       </nav>
 
       <nav class="cell control-cell lang-cell" aria-label="语言切换">
+        <span class="cell-kicker" id="kickerLang">语言</span>
         <div class="option-group" id="langGroup">
           <button class="opt-btn is-active" data-lang="zh" type="button">中</button>
           <button class="opt-btn" data-lang="en" type="button">EN</button>
         </div>
       </nav>
 
-      <nav class="cell control-cell corpus-cell" aria-label="词库类型">
-        <button class="mode-cycle-btn" id="corpusBtn" type="button" title="切换词库类型">
-          <span class="mode-index" id="corpusIndex">01</span>
-          <span class="mode-sep">/</span>
-          <span class="mode-label" id="corpusLabel">词语</span>
-        </button>
+      <nav class="cell control-cell corpus-cell" aria-label="打字类型切换">
+        <span class="cell-kicker" id="kickerCorpus">类型</span>
+        <div class="option-group" id="corpusGroup">
+          <button class="opt-btn is-active" data-corpus="words" type="button">词语</button>
+          <button class="opt-btn" data-corpus="quotes" type="button">段落</button>
+          <button class="opt-btn" data-corpus="poems" type="button">诗词</button>
+        </div>
       </nav>
 
       <div class="cell action-cell">
@@ -99,6 +102,13 @@
               模式：计时
             </button>
           </div>
+        </div>
+
+        <!-- 打字类型快捷指示条（视觉引导用户切换） -->
+        <div class="type-hint-bar" id="typeHintBar">
+          <span class="hint-lead" id="hintLead">⇄ 切换类型</span>
+          <div class="hint-pills" id="hintPills"></div>
+          <span class="hint-desc" id="hintDesc">高频词语与成语 · 词间按空格</span>
         </div>
 
         <!-- 打字区域外壳（含印刷裁切十字线） -->

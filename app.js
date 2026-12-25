@@ -13,20 +13,25 @@
 
   const CORPUS_MODES = {
     zh: [
-      { key: "words", index: "01", label: "词语" },
-      { key: "quotes", index: "02", label: "段落" },
-      { key: "poems", index: "03", label: "诗词" }
+      { key: "words", index: "01", label: "词语", desc: "高频词语与成语 · 词间按空格" },
+      { key: "quotes", index: "02", label: "段落", desc: "精选散文与设计名言 · 自然标点" },
+      { key: "poems", index: "03", label: "诗词", desc: "经典古诗词名句 · 节奏练习" }
     ],
     en: [
-      { key: "words", index: "01", label: "WORDS" },
-      { key: "quotes", index: "02", label: "QUOTES" },
-      { key: "code", index: "03", label: "CODE" }
+      { key: "words", index: "01", label: "WORDS", desc: "High-frequency vocabulary · space separated" },
+      { key: "quotes", index: "02", label: "QUOTES", desc: "Design & classic prose quotes" },
+      { key: "code", index: "03", label: "CODE", desc: "JS / Python / CSS / TS / Rust snippets" }
     ]
   };
 
   const I18N = {
     zh: {
       brandSpec: "瑞士网格 · 12栏",
+      kickerMode: "时长",
+      kickerModeLen: "长度",
+      kickerLang: "语言",
+      kickerCorpus: "类型",
+      hintLead: "⇄ 切换类型",
       restartBtn: "重新开始 ↵",
       speedLabel: "字/分",
       unit: "字/分",
@@ -83,6 +88,11 @@
     },
     en: {
       brandSpec: "SWISS · GRID 12",
+      kickerMode: "TIME",
+      kickerModeLen: "LEN",
+      kickerLang: "LANG",
+      kickerCorpus: "TYPE",
+      hintLead: "⇄ SWITCH TYPE",
       restartBtn: "RESTART ↵",
       speedLabel: "WPM",
       unit: "WPM",
@@ -209,11 +219,12 @@
   const el = {
     brandBtn: $("brandBtn"),
     brandSpec: $("brandSpec"),
+    kickerMode: $("kickerMode"),
+    kickerLang: $("kickerLang"),
+    kickerCorpus: $("kickerCorpus"),
     modeValuesGroup: $("modeValuesGroup"),
     langGroup: $("langGroup"),
-    corpusBtn: $("corpusBtn"),
-    corpusIndex: $("corpusIndex"),
-    corpusLabel: $("corpusLabel"),
+    corpusGroup: $("corpusGroup"),
     restartBtn: $("restartBtn"),
 
     speedLabel: $("speedLabel"),
@@ -243,6 +254,9 @@
     imeText: $("imeText"),
     focusOverlay: $("focusOverlay"),
     focusMsg: $("focusMsg"),
+    hintLead: $("hintLead"),
+    hintPills: $("hintPills"),
+    hintDesc: $("hintDesc"),
     rhythmLabel: $("rhythmLabel"),
     rhythmPeak: $("rhythmPeak"),
     rhythmBars: $("rhythmBars"),
@@ -560,6 +574,10 @@
     const isZh = state.lang === "zh";
 
     el.brandSpec.textContent = tr.brandSpec;
+    el.kickerMode.textContent = state.modeType === "time" ? tr.kickerMode : tr.kickerModeLen;
+    el.kickerLang.textContent = tr.kickerLang;
+    el.kickerCorpus.textContent = tr.kickerCorpus;
+    el.hintLead.textContent = tr.hintLead;
     el.restartBtn.textContent = tr.restartBtn;
 
     // Language buttons
@@ -589,12 +607,32 @@
       el.modeValuesGroup.appendChild(btn);
     });
 
-    // Corpus cycle button
+    // Corpus flat tab buttons in topbar + contextual hint pills above stage
     const modes = CORPUS_MODES[state.lang];
     const curMode = modes.find((m) => m.key === state.corpusKey) || modes[0];
     state.corpusKey = curMode.key;
-    el.corpusIndex.textContent = curMode.index;
-    el.corpusLabel.textContent = curMode.label;
+
+    el.corpusGroup.innerHTML = "";
+    el.hintPills.innerHTML = "";
+    modes.forEach((m) => {
+      // Topbar tab
+      const topBtn = document.createElement("button");
+      topBtn.type = "button";
+      topBtn.className = "opt-btn" + (m.key === state.corpusKey ? " is-active" : "");
+      topBtn.dataset.corpus = m.key;
+      topBtn.textContent = m.label;
+      topBtn.addEventListener("click", () => selectCorpus(m.key));
+      el.corpusGroup.appendChild(topBtn);
+
+      // Stage hint pill
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "hint-pill" + (m.key === state.corpusKey ? " is-active" : "");
+      pill.innerHTML = `<span class="pill-num">${m.index}</span><span>${m.label}</span>`;
+      pill.addEventListener("click", () => selectCorpus(m.key));
+      el.hintPills.appendChild(pill);
+    });
+    el.hintDesc.textContent = curMode.desc;
 
     // Labels & toggles
     el.speedLabel.textContent = tr.speedLabel;
@@ -1078,13 +1116,18 @@
     restart(true);
   }
 
+  function selectCorpus(key) {
+    if (state.corpusKey === key) return;
+    state.corpusKey = key;
+    savePrefs();
+    restart(true);
+  }
+
   function cycleCorpus() {
     const modes = CORPUS_MODES[state.lang];
     const idx = modes.findIndex((m) => m.key === state.corpusKey);
     const next = modes[(idx + 1) % modes.length];
-    state.corpusKey = next.key;
-    savePrefs();
-    restart(true);
+    selectCorpus(next.key);
   }
 
   function bindEvents() {
@@ -1093,7 +1136,6 @@
       btn.addEventListener("click", () => switchLang(btn.dataset.lang));
     });
 
-    el.corpusBtn.addEventListener("click", cycleCorpus);
     el.brandBtn.addEventListener("click", () => restart(true));
     el.restartBtn.addEventListener("click", () => restart(true));
     el.nextTestBtn.addEventListener("click", () => restart(true));
