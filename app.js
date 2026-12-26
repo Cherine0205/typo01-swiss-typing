@@ -9,7 +9,24 @@
   const CORPUS = window.TYPO_CORPUS || { en: { words: [], quotes: [], code: [] }, zh: { words: [], quotes: [], poems: [] } };
   const STORAGE_HISTORY = "typo01_history_v1";
   const STORAGE_BEST = "typo01_best_v1";
-  const STORAGE_PREFS = "typo01_prefs_v3";
+  const STORAGE_PREFS = "typo01_prefs_v4";
+
+  function detectSystemLang() {
+    try {
+      const list = Array.isArray(navigator.languages) && navigator.languages.length > 0
+        ? navigator.languages
+        : [navigator.language || navigator.userLanguage || "zh"];
+      const primary = String(list[0] || "").trim().toLowerCase();
+      return primary.startsWith("zh") ? "zh" : "en";
+    } catch {
+      return "zh";
+    }
+  }
+
+  function resolveLang(pref) {
+    if (pref === "zh" || pref === "en") return pref;
+    return detectSystemLang();
+  }
 
   const CORPUS_MODES = {
     zh: [
@@ -26,6 +43,9 @@
 
   const I18N = {
     zh: {
+      pageTitle: "在线打字测试与键盘测试 - 新键盘试手 · 键位检测 · 中英文拼音测速 | TYPO/01",
+      langAuto: "自动",
+      langAutoTitle: (sysLang) => `跟随系统语言（当前识别为${sysLang === "zh" ? "中文" : "英文"}）`,
       brandSpec: "瑞士网格 · 12栏",
       kickerMode: "时长",
       kickerModeLen: "长度",
@@ -95,6 +115,9 @@
         `TYPO/01 — 中文 · ${corpusLabel} | ${speed} 字/分 | 正确率 ${acc} | 最高连击 ${streak}`
     },
     en: {
+      pageTitle: "TYPO/01 — Swiss Typing Test & Keyboard Check | WPM & Keymap",
+      langAuto: "AUTO",
+      langAutoTitle: (sysLang) => `Follow system language (detected: ${sysLang === "zh" ? "Chinese" : "English"})`,
       brandSpec: "SWISS · GRID 12",
       kickerMode: "TIME",
       kickerModeLen: "LEN",
@@ -190,14 +213,16 @@
   ];
 
   // =========================================================
-  // State (Default: Chinese!)
+  // State (Default: Auto-detect from system/browser language)
   // =========================================================
+  const initialLang = resolveLang("auto");
   const state = {
-    lang: "zh",
+    langPref: "auto", // "auto" | "zh" | "en"
+    lang: initialLang,
     corpusKey: "words",
     modeType: "time", // "time" | "length"
     timeLimit: 30,
-    lengthLimit: 60,
+    lengthLimit: initialLang === "zh" ? 60 : 50,
     punctAuto: true,
     kbVisible: true,
     kbTraceMode: false,
@@ -396,6 +421,7 @@
 
   function savePrefs() {
     saveJSON(STORAGE_PREFS, {
+      langPref: state.langPref,
       lang: state.lang,
       corpusKey: state.corpusKey,
       modeType: state.modeType,
@@ -409,8 +435,20 @@
 
   function loadPrefs() {
     const p = loadJSON(STORAGE_PREFS, null);
-    if (!p) return;
-    if (p.lang === "en" || p.lang === "zh") state.lang = p.lang;
+    if (!p) {
+      state.langPref = "auto";
+      state.lang = resolveLang("auto");
+      state.lengthLimit = LENGTH_OPTIONS[state.lang][1];
+      return;
+    }
+    if (p.langPref === "auto" || p.langPref === "zh" || p.langPref === "en") {
+      state.langPref = p.langPref;
+    } else if (p.lang === "zh" || p.lang === "en") {
+      state.langPref = p.lang;
+    } else {
+      state.langPref = "auto";
+    }
+    state.lang = resolveLang(state.langPref);
     const validModes = CORPUS_MODES[state.lang].map((m) => m.key);
     if (validModes.includes(p.corpusKey)) state.corpusKey = p.corpusKey;
     if (p.modeType === "time" || p.modeType === "length") state.modeType = p.modeType;
@@ -608,9 +646,19 @@
     el.hintLead.textContent = tr.hintLead;
     el.restartBtn.textContent = tr.restartBtn;
 
-    // Language buttons
+    // Sync document language and tab title with resolved language
+    document.documentElement.lang = isZh ? "zh-CN" : "en";
+    document.title = tr.pageTitle;
+
+    // Language preference buttons: AUTO / 中 / EN
+    const sysLang = detectSystemLang();
     el.langGroup.querySelectorAll(".opt-btn").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.lang === state.lang);
+      const pref = btn.dataset.langPref;
+      btn.classList.toggle("is-active", pref === state.langPref);
+      if (pref === "auto") {
+        btn.textContent = tr.langAuto;
+        btn.title = tr.langAutoTitle(sysLang);
+      }
     });
 
     // Time / Length value buttons
@@ -1155,14 +1203,30 @@
   // =========================================================
   // Event Binding
   // =========================================================
-  function switchLang(nextLang) {
-    if (state.lang === nextLang) return;
-    state.lang = nextLang;
-    const validModes = CORPUS_MODES[state.lang].map((m) => m.key);
-    if (!validModes.includes(state.corpusKey)) state.corpusKey = validModes[0];
-    state.lengthLimit = LENGTH_OPTIONS[state.lang][1];
+  function setLangPref(nextPref) {
+    const resolved = resolveLang(nextPref);
+    const prefChanged = state.langPref !== nextPref;
+    const langChanged = state.lang !== resolved;
+    if (!prefChanged && !langChanged) return;
+
+    state.langPref = nextPref;
+    state.lang = resolved;
+    if (langChanged) {
+      const validModes = CORPUS_MODES[state.lang].map((m) => m.key);
+      if (!validModes.includes(state.corpusKey)) state.corpusKey = validModes[0];
+      state.lengthLimit = LENGTH_OPTIONS[state.lang][1];
+    }
     savePrefs();
-    restart(true);
+    if (langChanged) {
+      restart(true);
+    } else {
+      renderTopControls();
+      focusInput();
+    }
+  }
+
+  function switchLang(nextLang) {
+    setLangPref(nextLang);
   }
 
   function selectCorpus(key) {
@@ -1180,9 +1244,23 @@
   }
 
   function bindEvents() {
-    // Language buttons
+    // Language buttons (AUTO / 中 / EN)
     el.langGroup.querySelectorAll(".opt-btn").forEach((btn) => {
-      btn.addEventListener("click", () => switchLang(btn.dataset.lang));
+      btn.addEventListener("click", () => setLangPref(btn.dataset.langPref || "auto"));
+    });
+
+    // React live when user changes browser/system language while in AUTO mode
+    window.addEventListener("languagechange", () => {
+      if (state.langPref === "auto") {
+        const nextLang = resolveLang("auto");
+        if (nextLang !== state.lang) {
+          state.lang = nextLang;
+          const validModes = CORPUS_MODES[state.lang].map((m) => m.key);
+          if (!validModes.includes(state.corpusKey)) state.corpusKey = validModes[0];
+          state.lengthLimit = LENGTH_OPTIONS[state.lang][1];
+          restart(true);
+        }
+      }
     });
 
     el.brandBtn.addEventListener("click", () => restart(true));

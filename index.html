@@ -61,8 +61,9 @@
       <nav class="cell control-cell lang-cell" aria-label="语言切换">
         <span class="cell-kicker" id="kickerLang">语言</span>
         <div class="option-group" id="langGroup">
-          <button class="opt-btn is-active" data-lang="zh" type="button">中</button>
-          <button class="opt-btn" data-lang="en" type="button">EN</button>
+          <button class="opt-btn is-active" data-lang-pref="auto" type="button" title="根据浏览器/系统语言自动切换中文或英文">自动</button>
+          <button class="opt-btn" data-lang-pref="zh" type="button" title="固定使用中文界面与中文打字">中</button>
+          <button class="opt-btn" data-lang-pref="en" type="button" title="Switch to English UI & typing">EN</button>
         </div>
       </nav>
 
@@ -295,6 +296,6 @@
 
   <script src="words-en.js"></script>
   <script src="words-zh.js"></script>
-  <script src="app.js?v=20261226-braun"></script>
+  <script src="app.js?v=20261226-i18n"></script>
 </body>
 </html>
