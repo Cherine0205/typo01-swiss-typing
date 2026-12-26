@@ -3,30 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>在线打字测试 - 中英文拼音打字练习 · WPM/CPM 测速 | TYPO/01</title>
-  <meta name="application-name" content="TYPO/01 在线打字测试" />
-  <meta name="description" content="免费在线中英文打字测试网站，打开即用。支持中文拼音输入法、词语空格练习、散文段落与古诗词、大容量离线词库、实时 WPM/CPM 速度曲线与 80% TKL 物理键位反馈，零广告免登录。" />
-  <meta name="keywords" content="在线打字测试,打字测试,中文打字练习,英文打字练习,拼音打字,打字测速,WPM测试,CPM测试,typing test,TYPO/01,瑞士极简,TKL键盘" />
+  <title>在线打字测试与键盘测试 - 新键盘试手 · 键位检测 · 中英文拼音测速 | TYPO/01</title>
+  <meta name="application-name" content="TYPO/01 键盘试手与打字测试" />
+  <meta name="description" content="免费极简在线打字测试与键盘测试网站，打开即用。适合新键盘试手、按键手感节奏体验、键位触发与无冲检测、中英文拼音测速，支持词语空格练习、散文与诗词、实时 WPM/CPM 曲线及 TKL 80% 平面键盘反馈。" />
+  <meta name="keywords" content="在线打字测试,键盘测试,新键盘试手,键盘手感测试,键位检测,按键检测,无冲测试,中文打字练习,英文打字练习,拼音打字,打字测速,WPM测试,CPM测试,TYPO/01,TKL键盘" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://typo-typing.web.app/" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="TYPO/01 在线打字测试" />
+  <meta property="og:site_name" content="TYPO/01 键盘试手与打字测试" />
   <meta property="og:url" content="https://typo-typing.web.app/" />
-  <meta property="og:title" content="在线打字测试 - 中英文拼音打字练习 · WPM/CPM 测速 | TYPO/01" />
-  <meta property="og:description" content="免费极简中英文打字测试工具，支持中文拼音输入法、实时节奏脉冲、大容量词库与 TKL 80% 键位反馈。" />
+  <meta property="og:title" content="在线打字测试与键盘测试 - 新键盘试手 · 键位检测 · 中英文拼音测速 | TYPO/01" />
+  <meta property="og:description" content="适合新键盘试手与日常测速的瑞士极简网站：支持键位留痕与无冲检测、中英文拼音打字、实时节奏脉冲及 TKL 80% 平面键盘反馈。" />
   <meta property="og:locale" content="zh_CN" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="在线打字测试 - 中英文拼音打字练习 · WPM/CPM 测速 | TYPO/01" />
-  <meta name="twitter:description" content="免费极简中英文打字测试工具，支持中文拼音输入法、实时速度曲线与 TKL 80% 键位反馈。" />
+  <meta name="twitter:title" content="在线打字测试与键盘测试 - 新键盘试手 · 键位检测 · 中英文拼音测速 | TYPO/01" />
+  <meta name="twitter:description" content="适合新键盘试手与日常测速的瑞士极简网站：支持键位留痕与无冲检测、中英文拼音打字与 TKL 80% 键盘反馈。" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      "name": "TYPO/01 在线打字测试",
-      "alternateName": ["TYPO Typing", "中英文打字练习", "瑞士极简打字测试"],
+      "name": "TYPO/01 键盘试手与打字测试",
+      "alternateName": ["TYPO/01 在线打字测试", "TYPO/01 键盘测试", "新键盘试手", "TYPO Typing", "中英文打字练习"],
       "url": "https://typo-typing.web.app/",
       "inLanguage": ["zh-CN", "en"],
-      "description": "免费在线中英文打字测试网站，支持中文拼音输入法、词语空格练习、段落与诗词、实时 WPM/CPM 测速与 TKL 80% 键位反馈。"
+      "description": "免费极简在线打字测试与键盘测试网站，支持新键盘试手、键位留痕与无冲检测、中文拼音输入法、词语空格练习、散文与诗词及实时 WPM/CPM 测速。"
     }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -192,8 +192,17 @@
             <div class="kb-head-left">
               <span class="kb-model">TKL 80%</span>
               <span class="kb-last-key" id="kbLastKey">KEY —</span>
+              <span class="kb-check-stat is-hidden" id="kbCheckStat">已测 0/87 · 峰值无冲 0</span>
             </div>
-            <div class="kb-head-right" id="kbHint">实时物理键位反馈 · SWISS EDITION</div>
+            <div class="kb-head-right">
+              <button class="mini-toggle" id="kbTraceBtn" type="button" title="开启后按过的键会留痕，方便新键盘检测与无冲测试">
+                键位检测：关
+              </button>
+              <button class="mini-toggle is-hidden" id="kbTraceResetBtn" type="button" title="清空已触发键位记录">
+                重置
+              </button>
+              <span class="kb-hint-text" id="kbHint">新键盘试手 · 实时物理键位反馈</span>
+            </div>
           </div>
 
           <div class="kb-chassis-wrap">

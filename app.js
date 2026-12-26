@@ -47,7 +47,11 @@
       punctExact: "标点：严格",
       kbOn: "键盘：开",
       kbOff: "键盘：关",
-      kbHint: "实时物理键位反馈 · SWISS EDITION",
+      kbHint: "新键盘试手 · 实时物理键位反馈",
+      kbTraceOn: "键位检测：开",
+      kbTraceOff: "键位检测：关",
+      kbTraceReset: "重置",
+      kbCheckStat: (tested, total, nkro) => `已测 ${tested}/${total} · 峰值无冲 ${nkro}`,
       kbKeyPrefix: "键位",
       soundOn: "音效：开",
       soundOff: "音效：关",
@@ -112,7 +116,11 @@
       punctExact: "PUNCT: EXACT",
       kbOn: "KB: ON",
       kbOff: "KB: OFF",
-      kbHint: "LIVE PHYSICAL KEYMAP · SWISS EDITION",
+      kbHint: "SWITCH TEST · LIVE PHYSICAL KEYMAP",
+      kbTraceOn: "KEY CHECK: ON",
+      kbTraceOff: "KEY CHECK: OFF",
+      kbTraceReset: "RESET",
+      kbCheckStat: (tested, total, nkro) => `TESTED ${tested}/${total} · MAX NKRO ${nkro}`,
       kbKeyPrefix: "KEY",
       soundOn: "SFX: ON",
       soundOff: "SFX: OFF",
@@ -192,6 +200,7 @@
     lengthLimit: 60,
     punctAuto: true,
     kbVisible: true,
+    kbTraceMode: false,
     soundOn: false,
 
     // Rhythm sparkline ring buffer (32 bars)
@@ -254,6 +263,9 @@
     kbToggleBtn: $("kbToggleBtn"),
     kbSection: $("kbSection"),
     kbLastKey: $("kbLastKey"),
+    kbCheckStat: $("kbCheckStat"),
+    kbTraceBtn: $("kbTraceBtn"),
+    kbTraceResetBtn: $("kbTraceResetBtn"),
     kbHint: $("kbHint"),
     evo80Plate: $("evo80Plate"),
     soundBtn: $("soundBtn"),
@@ -666,6 +678,18 @@
     el.kbToggleBtn.classList.toggle("is-on", state.kbVisible);
     el.kbSection.classList.toggle("is-hidden", !state.kbVisible);
     el.kbHint.textContent = tr.kbHint;
+    if (el.kbTraceBtn) {
+      el.kbTraceBtn.textContent = state.kbTraceMode ? tr.kbTraceOn : tr.kbTraceOff;
+      el.kbTraceBtn.classList.toggle("is-on", state.kbTraceMode);
+    }
+    if (el.kbTraceResetBtn) {
+      el.kbTraceResetBtn.textContent = tr.kbTraceReset;
+      el.kbTraceResetBtn.classList.toggle("is-hidden", !state.kbTraceMode);
+    }
+    if (el.kbCheckStat) {
+      el.kbCheckStat.classList.toggle("is-hidden", !state.kbTraceMode);
+      updateKbCheckStat();
+    }
 
     el.soundBtn.textContent = state.soundOn ? tr.soundOn : tr.soundOff;
     el.soundBtn.classList.toggle("is-on", state.soundOn);
@@ -1191,6 +1215,24 @@
       focusInput();
     });
 
+    if (el.kbTraceBtn) {
+      el.kbTraceBtn.addEventListener("click", () => {
+        state.kbTraceMode = !state.kbTraceMode;
+        if (!state.kbTraceMode) {
+          resetKbTrace();
+        }
+        renderTopControls();
+        focusInput();
+      });
+    }
+
+    if (el.kbTraceResetBtn) {
+      el.kbTraceResetBtn.addEventListener("click", () => {
+        resetKbTrace();
+        focusInput();
+      });
+    }
+
     el.soundBtn.addEventListener("click", () => {
       state.soundOn = !state.soundOn;
       if (state.soundOn) ensureAudio();
@@ -1314,9 +1356,25 @@
   // EvO80 80% TKL Virtual Keyboard (Real-time Physical Keymap)
   // =========================================================
   const kbKeyMap = new Map();
+  const kbTestedKeys = new Set();
+  const kbHeldKeys = new Set();
+  let kbMaxNkro = 0;
   let kbLightbarEl = null;
   let kbLastCode = null;
   let kbLightTimer = null;
+
+  function updateKbCheckStat() {
+    if (!el.kbCheckStat) return;
+    el.kbCheckStat.textContent = t().kbCheckStat(kbTestedKeys.size, kbKeyMap.size, kbMaxNkro);
+  }
+
+  function resetKbTrace() {
+    kbTestedKeys.clear();
+    kbHeldKeys.clear();
+    kbMaxNkro = 0;
+    kbKeyMap.forEach((node) => node.classList.remove("is-tested"));
+    updateKbCheckStat();
+  }
 
   const EVO80_ROWS = [
     {
@@ -1538,11 +1596,20 @@
     }
     if (pressed) {
       kbLastCode = code;
+      if (state.kbTraceMode && kEl) {
+        kbTestedKeys.add(code);
+        kEl.classList.add("is-tested");
+        kbHeldKeys.add(code);
+        if (kbHeldKeys.size > kbMaxNkro) kbMaxNkro = kbHeldKeys.size;
+        updateKbCheckStat();
+      }
       if (el.kbLastKey) {
         const pretty = kEl ? (kEl.querySelector("span:last-child")?.textContent || kEl.textContent) : (keyLabel || code);
         el.kbLastKey.textContent = `${t().kbKeyPrefix} ${String(pretty).toUpperCase()}`;
       }
       pulseLightbar();
+    } else if (kbHeldKeys.has(code)) {
+      kbHeldKeys.delete(code);
     }
   }
 
@@ -1565,6 +1632,7 @@
     }, true);
 
     window.addEventListener("blur", () => {
+      kbHeldKeys.clear();
       kbKeyMap.forEach((node) => node.classList.remove("is-pressed"));
     });
   }

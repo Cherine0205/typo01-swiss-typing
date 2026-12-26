@@ -754,6 +754,40 @@ button {
   text-align: center;
 }
 
+.kb-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.kb-check-stat {
+  color: var(--ink);
+  font-weight: 500;
+  padding: 2px 8px;
+  border: 1px solid var(--line-soft);
+  background: var(--panel-alt);
+  font-variant-numeric: tabular-nums;
+}
+
+.kb-hint-text {
+  color: var(--muted);
+}
+
+.kb-key.is-tested {
+  border-top: 2px solid var(--accent);
+  background: #eae8e1;
+}
+
+.kb-key.is-mod.is-tested {
+  background: #cfcdc4;
+}
+
+.kb-key.is-accent.is-tested,
+.kb-key.is-dark.is-tested {
+  box-shadow: inset 0 2px 0 #faf9f5;
+}
+
 .kb-chassis-wrap {
   width: 100%;
   overflow-x: auto;
@@ -968,7 +1002,7 @@ button {
 }
 
 @media (max-width: 720px) {
-  .kb-head-right {
+  .kb-hint-text {
     display: none;
   }
 }
