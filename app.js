@@ -47,8 +47,10 @@
       punctExact: "标点：严格",
       kbOn: "键盘：开",
       kbOff: "键盘：关",
-      kbHint: "实时物理键位反馈 · SWISS EDITION",
+      kbHint: "拖拽微调视角 · 双击复位 · 实时物理键位",
       kbKeyPrefix: "键位",
+      kbViewStudio: "棚拍视角",
+      kbViewTop: "俯视视角",
       soundOn: "音效：开",
       soundOff: "音效：关",
       modeTime: "模式：计时",
@@ -112,8 +114,10 @@
       punctExact: "PUNCT: EXACT",
       kbOn: "KB: ON",
       kbOff: "KB: OFF",
-      kbHint: "LIVE PHYSICAL KEYMAP · SWISS EDITION",
+      kbHint: "DRAG TO ORBIT · DBL-CLICK RESET · LIVE KEYMAP",
       kbKeyPrefix: "KEY",
+      kbViewStudio: "STUDIO VIEW",
+      kbViewTop: "TOP VIEW",
       soundOn: "SFX: ON",
       soundOff: "SFX: OFF",
       modeTime: "MODE: TIME",
@@ -192,6 +196,8 @@
     lengthLimit: 60,
     punctAuto: true,
     kbVisible: true,
+    kbColorway: "silver",
+    kbView: "studio",
     soundOn: false,
 
     // Rhythm sparkline ring buffer (32 bars)
@@ -255,6 +261,10 @@
     kbSection: $("kbSection"),
     kbLastKey: $("kbLastKey"),
     kbHint: $("kbHint"),
+    kbSwatches: $("kbSwatches"),
+    kbViewBtn: $("kbViewBtn"),
+    kb3dMount: $("kb3dMount"),
+    kb2dFallback: $("kb2dFallback"),
     evo80Plate: $("evo80Plate"),
     soundBtn: $("soundBtn"),
     strictBtn: $("strictBtn"),
@@ -391,6 +401,8 @@
       lengthLimit: state.lengthLimit,
       punctAuto: state.punctAuto,
       kbVisible: state.kbVisible,
+      kbColorway: state.kbColorway,
+      kbView: state.kbView,
       soundOn: state.soundOn
     });
   }
@@ -410,6 +422,8 @@
     }
     if (typeof p.punctAuto === "boolean") state.punctAuto = p.punctAuto;
     if (typeof p.kbVisible === "boolean") state.kbVisible = p.kbVisible;
+    if (["silver", "obsidian", "titanium"].includes(p.kbColorway)) state.kbColorway = p.kbColorway;
+    if (p.kbView === "studio" || p.kbView === "top") state.kbView = p.kbView;
     if (typeof p.soundOn === "boolean") state.soundOn = p.soundOn;
   }
 
@@ -665,7 +679,20 @@
     el.kbToggleBtn.textContent = state.kbVisible ? tr.kbOn : tr.kbOff;
     el.kbToggleBtn.classList.toggle("is-on", state.kbVisible);
     el.kbSection.classList.toggle("is-hidden", !state.kbVisible);
-    el.kbHint.textContent = tr.kbHint;
+    el.kbHint.textContent = kb3d ? tr.kbHint : (state.lang === "zh" ? "2D 降级模式 · 实时物理键位" : "2D FALLBACK · LIVE KEYMAP");
+    if (el.kbViewBtn) {
+      el.kbViewBtn.classList.toggle("is-hidden", !kb3d);
+      el.kbViewBtn.textContent = state.kbView === "studio" ? tr.kbViewStudio : tr.kbViewTop;
+    }
+    if (el.kbSwatches) {
+      el.kbSwatches.classList.toggle("is-hidden", !kb3d);
+      el.kbSwatches.querySelectorAll(".kb-swatch").forEach((sw) => {
+        sw.classList.toggle("is-active", sw.dataset.cw === state.kbColorway);
+      });
+    }
+    if (kb3d && state.kbVisible) {
+      requestAnimationFrame(() => kb3d.resize());
+    }
 
     el.soundBtn.textContent = state.soundOn ? tr.soundOn : tr.soundOff;
     el.soundBtn.classList.toggle("is-on", state.soundOn);
@@ -780,6 +807,7 @@
     el.statusDot.classList.add("is-running");
     el.statusText.textContent = t().running;
     if (kbLightbarEl) kbLightbarEl.classList.add("is-running");
+    if (kb3d) kb3d.setRunning(true);
 
     state.timerId = window.setInterval(() => {
       const elapsed = (performance.now() - state.startTime) / 1000;
@@ -956,6 +984,7 @@
     el.statusDot.classList.remove("is-running");
     el.statusText.textContent = state.corpusKey === "words" ? t().readyWords : t().readyOther;
     if (kbLightbarEl) kbLightbarEl.classList.remove("is-running");
+    if (kb3d) kb3d.setRunning(false);
     el.textFlow.dataset.shift = "0";
 
     el.resultView.classList.add("is-hidden");
@@ -986,6 +1015,7 @@
     el.imeBar.classList.add("is-hidden");
     el.statusDot.classList.remove("is-running");
     if (kbLightbarEl) kbLightbarEl.classList.remove("is-running");
+    if (kb3d) kb3d.setRunning(false);
 
     const { okCount, errCount, netSpeed, rawSpeed, acc } = computeMetrics();
     if (state.speedSeries.length === 0) {
@@ -1191,6 +1221,30 @@
       focusInput();
     });
 
+    if (el.kbSwatches) {
+      el.kbSwatches.querySelectorAll(".kb-swatch").forEach((sw) => {
+        sw.addEventListener("click", () => {
+          const cwId = sw.dataset.cw;
+          if (!cwId) return;
+          state.kbColorway = cwId;
+          if (kb3d) kb3d.setColorway(cwId);
+          savePrefs();
+          renderTopControls();
+          focusInput();
+        });
+      });
+    }
+
+    if (el.kbViewBtn) {
+      el.kbViewBtn.addEventListener("click", () => {
+        state.kbView = state.kbView === "studio" ? "top" : "studio";
+        if (kb3d) kb3d.setView(state.kbView);
+        savePrefs();
+        renderTopControls();
+        focusInput();
+      });
+    }
+
     el.soundBtn.addEventListener("click", () => {
       state.soundOn = !state.soundOn;
       if (state.soundOn) ensureAudio();
@@ -1311,12 +1365,13 @@
   }
 
   // =========================================================
-  // EvO80 80% TKL Virtual Keyboard (Real-time Physical Keymap)
+  // 80% TKL Virtual Keyboard (Three.js 3D PBR + 2D Fallback)
   // =========================================================
   const kbKeyMap = new Map();
   let kbLightbarEl = null;
   let kbLastCode = null;
   let kbLightTimer = null;
+  let kb3d = null;
 
   const EVO80_ROWS = [
     {
@@ -1536,6 +1591,9 @@
     if (kEl) {
       kEl.classList.toggle("is-pressed", pressed);
     }
+    if (kb3d) {
+      kb3d.setKeyPressed(code, pressed);
+    }
     if (pressed) {
       kbLastCode = code;
       if (el.kbLastKey) {
@@ -1548,6 +1606,9 @@
 
   function flashKeyboardError() {
     pulseLightbar();
+    if (kb3d) {
+      kb3d.flashError(kbLastCode);
+    }
     if (!kbLastCode) return;
     const kEl = kbKeyMap.get(kbLastCode);
     if (!kEl) return;
@@ -1566,6 +1627,7 @@
 
     window.addEventListener("blur", () => {
       kbKeyMap.forEach((node) => node.classList.remove("is-pressed"));
+      if (kb3d) kb3d.releaseAll();
     });
   }
 
@@ -1579,10 +1641,28 @@
     if (CORPUS.zh && Array.isArray(CORPUS.zh.words)) {
       CORPUS.zh.words = [...new Set(CORPUS.zh.words)];
     }
-    buildRhythmBars();
-    buildEvO80();
-    bindKeyboardVisualizer();
     loadPrefs();
+    buildRhythmBars();
+    buildEvO80(); // kept ready for key label lookup & WebGL fallback
+
+    if (window.Evo80Keyboard3D && el.kb3dMount) {
+      kb3d = window.Evo80Keyboard3D.create(el.kb3dMount, {
+        colorway: state.kbColorway
+      });
+      if (kb3d) {
+        kb3d.setView(state.kbView);
+        el.kb3dMount.classList.remove("is-hidden");
+        if (el.kb2dFallback) el.kb2dFallback.classList.add("is-hidden");
+      } else {
+        el.kb3dMount.classList.add("is-hidden");
+        if (el.kb2dFallback) el.kb2dFallback.classList.remove("is-hidden");
+      }
+    } else if (el.kb2dFallback) {
+      el.kb3dMount && el.kb3dMount.classList.add("is-hidden");
+      el.kb2dFallback.classList.remove("is-hidden");
+    }
+
+    bindKeyboardVisualizer();
     bindEvents();
     restart(true);
   }
