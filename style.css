@@ -711,12 +711,13 @@ button {
 }
 
 /* =========================================================
-   EvO80 80% TKL Keyboard — Swiss Edition
-   Accurate 18.25u TKL proportions · CNC narrow bezel · Lightbar
+   TKL 80% Keyboard — Swiss Style × Dieter Rams / Braun
+   Orthographic 2D · Zero black outlines · Zero gradients / blur / glow
+   Pure color blocks, subtle tonal steps, 1.5–2px solid key thickness.
    ========================================================= */
 .kb-section {
   margin-top: 16px;
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px solid var(--line-soft);
   display: flex;
   flex-direction: column;
@@ -728,6 +729,8 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  width: min(100%, 900px);
+  margin: 0 auto;
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.1em;
@@ -737,7 +740,14 @@ button {
 .kb-head-left {
   display: inline-flex;
   align-items: center;
+  gap: 12px;
+}
+
+.kb-head-right {
+  display: inline-flex;
+  align-items: center;
   gap: 14px;
+  flex-wrap: wrap;
 }
 
 .kb-model {
@@ -754,13 +764,6 @@ button {
   text-align: center;
 }
 
-.kb-head-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
 .kb-check-stat {
   color: var(--ink);
   font-weight: 500;
@@ -774,63 +777,47 @@ button {
   color: var(--muted);
 }
 
-.kb-key.is-tested {
-  border-top: 2px solid var(--accent);
-  background: #eae8e1;
-}
-
-.kb-key.is-mod.is-tested {
-  background: #cfcdc4;
-}
-
-.kb-key.is-accent.is-tested,
-.kb-key.is-dark.is-tested {
-  box-shadow: inset 0 2px 0 #faf9f5;
-}
-
 .kb-chassis-wrap {
   width: 100%;
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: 4px;
 }
 
+/* Warm-grey Braun housing — zero border, 6px radius */
 .kb-chassis {
-  --kb-gap: 4px;
-  margin: 0 auto;
-  width: min(100%, 940px);
-  min-width: 660px;
-  background: #e9e7e0;
-  border: 1px solid var(--ink);
-  padding: 12px 14px 14px;
-  position: relative;
-}
+  --kb-gap: 5px;
+  --kb-key-bg: #f8f7f3;
+  --kb-key-edge: #d0cdc4;
+  --kb-key-fg: #1d1d1b;
+  --kb-mod-bg: #eceae3;
+  --kb-mod-edge: #c7c4ba;
+  --kb-mod-fg: #34332f;
 
-/* Top CNC chamfer hairline detail */
-.kb-chassis::before {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border: 1px solid rgba(17, 17, 17, 0.08);
-  pointer-events: none;
+  margin: 0 auto;
+  width: min(100%, 900px);
+  min-width: 660px;
+  background: #e4e2da;
+  border: none;
+  border-radius: 6px;
+  padding: 12px 12px 14px;
+  position: relative;
 }
 
 .kb-plate {
   display: flex;
   flex-direction: column;
   gap: var(--kb-gap);
-  position: relative;
-  z-index: 1;
 }
 
-/* Each row splits into main block + nav/arrow block */
+/* Each row splits cleanly into 15u main block + spacer + 3u nav/arrow block */
 .kb-row {
   display: grid;
-  grid-template-columns: 15fr 0.45fr 3fr;
+  grid-template-columns: 15fr 0.42fr 3fr;
   align-items: stretch;
 }
 
 .kb-row-f {
-  margin-bottom: 7px;
+  margin-bottom: 6px;
 }
 
 .kb-cluster {
@@ -839,142 +826,209 @@ button {
   align-items: stretch;
 }
 
-.kb-spacer {
-  flex: 1;
-}
-
 .kb-key {
   position: relative;
-  height: 36px;
-  background: #faf9f6;
-  border: 1px solid #2b2b29;
-  border-bottom-width: 3px;
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  height: 39px;
+  background-color: var(--kb-key-bg);
+  color: var(--kb-key-fg);
+  border: none;
+  border-radius: 3px;
+  box-shadow: 0 2px 0 var(--kb-key-edge);
+  font-family: "Helvetica Neue", Helvetica, "Inter", Arial, sans-serif;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.05;
+  gap: 2px;
+  line-height: 1;
   user-select: none;
   flex-shrink: 0;
-  transition: transform 45ms linear, background-color 60ms linear, color 60ms linear, border-color 60ms linear;
+  /* Release: 120ms mechanical settle; brief color fade for typing trail */
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out,
+    background-color 280ms ease-out,
+    color 240ms ease-out;
 }
 
 .kb-key .sub {
-  font-size: 8px;
-  color: var(--muted);
-  margin-bottom: 1px;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 400;
+  line-height: 1;
+  color: rgba(29, 29, 27, 0.4);
+  transition: color 120ms ease-out;
 }
 
+.kb-key .main-lbl {
+  line-height: 1;
+}
+
+.kb-arrow-svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+
+.kb-arrow-svg path {
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  fill: none;
+}
+
+/* Function & modifier keys — warm light grey + small monospace */
 .kb-key.is-mod {
-  background: #dedcd4;
-  color: #1f1f1d;
+  background-color: var(--kb-mod-bg);
+  color: var(--kb-mod-fg);
+  box-shadow: 0 2px 0 var(--kb-mod-edge);
+  font-family: var(--font-mono);
   font-size: 8.5px;
-  letter-spacing: 0.05em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 
+/* Brand red ESC */
 .kb-key.is-accent {
-  background: var(--accent);
-  color: #faf9f6;
-  border-color: #111111;
+  background-color: var(--accent);
+  color: #f8f7f3;
+  box-shadow: 0 2px 0 #b5291a;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 
+/* Black ENTER */
 .kb-key.is-dark {
-  background: #1a1a18;
-  color: #f4f3ef;
-  border-color: #111111;
+  background-color: #1b1b19;
+  color: #f8f7f3;
+  box-shadow: 0 2px 0 #070706;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 
-/* Homing bar on F and J */
+/* Subtle F & J homing dashes */
 .kb-key.is-home::after {
   content: "";
   position: absolute;
-  bottom: 4px;
+  bottom: 5px;
   left: 50%;
   transform: translateX(-50%);
-  width: 10px;
+  width: 8px;
   height: 1.5px;
-  background: currentColor;
-  opacity: 0.55;
+  background-color: currentColor;
+  opacity: 0.42;
+  border-radius: 1px;
 }
 
-/* Active keystroke feedback */
-.kb-key.is-pressed {
-  transform: translateY(2px);
-  border-bottom-width: 1px;
-  background: #111111;
-  color: #f4f3ef;
-  border-color: #111111;
+/* Key-check tested marker (subtle flat top bar, zero outline/glow) */
+.kb-key.is-tested {
+  background-color: #dcd9cf;
+  box-shadow: 0 2px 0 #bab6aa, inset 0 2px 0 var(--accent);
 }
 
-.kb-key.is-pressed .sub {
-  color: #b8b6ae;
+.kb-key.is-mod.is-tested {
+  background-color: #d2cfc4;
+  box-shadow: 0 2px 0 #b0aca0, inset 0 2px 0 var(--accent);
 }
 
-.kb-key.is-accent.is-pressed {
-  background: #111111;
-  color: var(--accent);
+.kb-key.is-accent.is-tested,
+.kb-key.is-dark.is-tested {
+  box-shadow: 0 2px 0 #0d0d0c, inset 0 2px 0 #f8f7f3;
 }
 
+/* Brief restrained typing trail fading naturally over 420ms */
+.kb-key.is-trail {
+  background-color: #efd4cf;
+  color: #6b1d15;
+  box-shadow: 0 2px 0 #d4aaa3;
+  transition:
+    transform 120ms ease-out,
+    box-shadow 420ms ease-out,
+    background-color 420ms ease-out,
+    color 420ms ease-out;
+}
+
+.kb-key.is-trail .sub {
+  color: rgba(107, 29, 21, 0.55);
+  transition: color 420ms ease-out;
+}
+
+.kb-key.is-dark.is-trail {
+  background-color: #3a1a17;
+  color: #f8f7f3;
+  box-shadow: 0 2px 0 #1f0d0b;
+}
+
+.kb-key.is-accent.is-trail {
+  background-color: #ec5746;
+  color: #f8f7f3;
+  box-shadow: 0 2px 0 #be3424;
+}
+
+/* Active key press: 45ms crisp plunge, 2px edge vanishes, brand red + white text */
+.kb-key.is-pressed,
 .kb-key.is-err-flash {
-  background: var(--accent);
-  color: #faf9f6;
-  border-color: #111111;
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
+  background-color: var(--accent);
+  color: #faf9f5;
+  transition:
+    transform 45ms linear,
+    box-shadow 45ms linear,
+    background-color 45ms linear,
+    color 45ms linear;
 }
 
-/* EvO80 Signature Badge + Status Lightbar above Arrow Keys */
+.kb-key.is-pressed .sub,
+.kb-key.is-err-flash .sub {
+  color: rgba(250, 249, 245, 0.72);
+  transition: color 45ms linear;
+}
+
+.kb-key.is-pressed.is-home::after,
+.kb-key.is-err-flash.is-home::after {
+  opacity: 0.78;
+}
+
+/* Industrial nameplate above arrow keys: ● TYPO/01 */
 .kb-badge-slot {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 0 4px;
+  gap: 6px;
+  padding: 0 6px;
+  user-select: none;
+}
+
+.kb-status-led {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #1b1b19;
+  flex-shrink: 0;
+  transition: background-color 80ms linear;
+}
+
+.kb-status-led.is-active {
+  background-color: var(--accent);
 }
 
 .kb-badge-name {
   font-family: var(--font-mono);
-  font-size: 7.5px;
-  letter-spacing: 0.22em;
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
-.kb-lightbar {
-  width: 100%;
-  height: 4px;
-  background: #c8c5bc;
-  border: 1px solid #1f1f1d;
-  position: relative;
-  overflow: hidden;
-  transition: background-color 90ms ease, border-color 90ms ease;
-}
-
-.kb-lightbar.is-pulse {
-  background: var(--accent);
-  border-color: #111111;
-}
-
-.kb-lightbar.is-running {
-  background: #111111;
-}
-
-.kb-lightbar.is-running::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 34%;
-  background: var(--accent);
-  animation: lightbarScan 2.2s linear infinite;
-}
-
-@keyframes lightbarScan {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(300%); }
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: #2f2e2b;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .kb-arrow-top {
@@ -996,8 +1050,14 @@ button {
 /* Responsive compact sizing */
 @media (max-width: 1120px) {
   .kb-key {
-    height: 32px;
-    font-size: 9px;
+    height: 35px;
+    font-size: 10px;
+  }
+
+  .kb-key.is-mod,
+  .kb-key.is-accent,
+  .kb-key.is-dark {
+    font-size: 8px;
   }
 }
 

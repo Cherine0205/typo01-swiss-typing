@@ -803,7 +803,7 @@
     state.lastSampleSecond = 0;
     el.statusDot.classList.add("is-running");
     el.statusText.textContent = t().running;
-    if (kbLightbarEl) kbLightbarEl.classList.add("is-running");
+    if (kbLightbarEl) kbLightbarEl.classList.add("is-active");
 
     state.timerId = window.setInterval(() => {
       const elapsed = (performance.now() - state.startTime) / 1000;
@@ -979,7 +979,7 @@
     el.imeText.textContent = "";
     el.statusDot.classList.remove("is-running");
     el.statusText.textContent = state.corpusKey === "words" ? t().readyWords : t().readyOther;
-    if (kbLightbarEl) kbLightbarEl.classList.remove("is-running");
+    if (kbLightbarEl) kbLightbarEl.classList.remove("is-active");
     el.textFlow.dataset.shift = "0";
 
     el.resultView.classList.add("is-hidden");
@@ -1009,7 +1009,7 @@
     state.phase = "finished";
     el.imeBar.classList.add("is-hidden");
     el.statusDot.classList.remove("is-running");
-    if (kbLightbarEl) kbLightbarEl.classList.remove("is-running");
+    if (kbLightbarEl) kbLightbarEl.classList.remove("is-active");
 
     const { okCount, errCount, netSpeed, rawSpeed, acc } = computeMetrics();
     if (state.speedSeries.length === 0) {
@@ -1356,12 +1356,20 @@
   // EvO80 80% TKL Virtual Keyboard (Real-time Physical Keymap)
   // =========================================================
   const kbKeyMap = new Map();
+  const kbTrailTimers = new Map();
   const kbTestedKeys = new Set();
   const kbHeldKeys = new Set();
   let kbMaxNkro = 0;
   let kbLightbarEl = null;
   let kbLastCode = null;
   let kbLightTimer = null;
+
+  const ARROW_SVGS = {
+    ArrowUp: '<svg class="kb-arrow-svg" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2.5M2.5 5.8L6 2.3l3.5 3.5"/></svg>',
+    ArrowDown: '<svg class="kb-arrow-svg" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v7.5M2.5 6.2L6 9.7l3.5-3.5"/></svg>',
+    ArrowLeft: '<svg class="kb-arrow-svg" viewBox="0 0 12 12" aria-hidden="true"><path d="M10 6H2.5M5.8 2.5L2.3 6l3.5 3.5"/></svg>',
+    ArrowRight: '<svg class="kb-arrow-svg" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h7.5M6.2 2.5L9.7 6 6.2 9.5"/></svg>'
+  };
 
   function updateKbCheckStat() {
     if (!el.kbCheckStat) return;
@@ -1510,10 +1518,13 @@
     div.style.flex = String(k.w || 1);
     if (k.code) {
       div.dataset.code = k.code;
+      div.dataset.label = k.label || k.code;
       kbKeyMap.set(k.code, div);
     }
-    if (k.sub) {
-      div.innerHTML = `<span class="sub">${k.sub}</span><span>${k.label}</span>`;
+    if (k.code && ARROW_SVGS[k.code]) {
+      div.innerHTML = ARROW_SVGS[k.code];
+    } else if (k.sub) {
+      div.innerHTML = `<span class="sub">${k.sub}</span><span class="main-lbl">${k.label}</span>`;
     } else {
       div.textContent = k.label;
     }
@@ -1556,9 +1567,9 @@
       } else if (rowDef.badge) {
         const badge = document.createElement("div");
         badge.className = "kb-badge-slot";
-        badge.innerHTML = `<div class="kb-lightbar" id="evo80Lightbar"></div>`;
+        badge.innerHTML = `<span class="kb-status-led" id="kbStatusLed" aria-hidden="true"></span><span class="kb-badge-name">TYPO/01</span>`;
         row.appendChild(badge);
-        kbLightbarEl = badge.querySelector("#evo80Lightbar");
+        kbLightbarEl = badge.querySelector("#kbStatusLed");
       } else if (rowDef.arrowsTop) {
         const aTop = document.createElement("div");
         aTop.className = "kb-arrow-top";
@@ -1582,34 +1593,54 @@
 
   function pulseLightbar() {
     if (!kbLightbarEl) return;
-    kbLightbarEl.classList.add("is-pulse");
+    kbLightbarEl.classList.add("is-active");
     if (kbLightTimer) clearTimeout(kbLightTimer);
     kbLightTimer = setTimeout(() => {
-      kbLightbarEl && kbLightbarEl.classList.remove("is-pulse");
-    }, 140);
+      if (kbLightbarEl && state.phase !== "running" && kbHeldKeys.size === 0) {
+        kbLightbarEl.classList.remove("is-active");
+      }
+    }, 260);
   }
 
   function setKeyPressed(code, pressed, keyLabel) {
     const kEl = kbKeyMap.get(code);
     if (kEl) {
-      kEl.classList.toggle("is-pressed", pressed);
+      if (pressed) {
+        const prevTimer = kbTrailTimers.get(code);
+        if (prevTimer) clearTimeout(prevTimer);
+        kEl.classList.remove("is-trail");
+        kEl.classList.add("is-pressed");
+      } else if (kEl.classList.contains("is-pressed")) {
+        kEl.classList.remove("is-pressed");
+        kEl.classList.add("is-trail");
+        const prevTimer = kbTrailTimers.get(code);
+        if (prevTimer) clearTimeout(prevTimer);
+        const timer = setTimeout(() => {
+          kEl.classList.remove("is-trail");
+          kbTrailTimers.delete(code);
+        }, 180);
+        kbTrailTimers.set(code, timer);
+      }
     }
     if (pressed) {
       kbLastCode = code;
+      kbHeldKeys.add(code);
       if (state.kbTraceMode && kEl) {
         kbTestedKeys.add(code);
         kEl.classList.add("is-tested");
-        kbHeldKeys.add(code);
         if (kbHeldKeys.size > kbMaxNkro) kbMaxNkro = kbHeldKeys.size;
         updateKbCheckStat();
       }
       if (el.kbLastKey) {
-        const pretty = kEl ? (kEl.querySelector("span:last-child")?.textContent || kEl.textContent) : (keyLabel || code);
+        const pretty = kEl ? (kEl.dataset.label || kEl.textContent) : (keyLabel || code);
         el.kbLastKey.textContent = `${t().kbKeyPrefix} ${String(pretty).toUpperCase()}`;
       }
       pulseLightbar();
     } else if (kbHeldKeys.has(code)) {
       kbHeldKeys.delete(code);
+      if (kbHeldKeys.size === 0 && state.phase !== "running") {
+        pulseLightbar();
+      }
     }
   }
 
