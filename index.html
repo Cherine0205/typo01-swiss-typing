@@ -186,27 +186,17 @@
           <div class="progress-fill" id="progressFill"></div>
         </div>
 
-        <!-- 80% TKL 实时键位可视化键盘（Three.js 金属 PBR 渲染，WebGL 不可用时自动降级 2D） -->
+        <!-- 80% TKL 实时键位可视化键盘 -->
         <section class="kb-section" id="kbSection" aria-label="实时键位键盘">
           <div class="kb-head">
             <div class="kb-head-left">
               <span class="kb-model">TKL 80%</span>
               <span class="kb-last-key" id="kbLastKey">KEY —</span>
-              <div class="kb-swatches" id="kbSwatches" role="group" aria-label="阳极金属配色">
-                <button class="kb-swatch is-active" type="button" data-cw="silver" title="阳极银" aria-label="阳极银"></button>
-                <button class="kb-swatch" type="button" data-cw="obsidian" title="阳极黑" aria-label="阳极黑"></button>
-                <button class="kb-swatch" type="button" data-cw="titanium" title="钛灰" aria-label="钛灰"></button>
-              </div>
-              <button class="kb-view-btn" id="kbViewBtn" type="button" title="切换视角：棚拍 / 正视">棚拍视角</button>
             </div>
-            <div class="kb-head-right" id="kbHint">拖拽微调视角 · 双击复位 · 实时物理键位</div>
+            <div class="kb-head-right" id="kbHint">实时物理键位反馈 · SWISS EDITION</div>
           </div>
 
-          <!-- Three.js 3D 渲染画布容器 -->
-          <div class="kb3d-stage" id="kb3dMount"></div>
-
-          <!-- 2D 降级备用容器（仅在 WebGL 不可用时显示） -->
-          <div class="kb-chassis-wrap is-hidden" id="kb2dFallback">
+          <div class="kb-chassis-wrap">
             <div class="kb-chassis" id="evo80Chassis">
               <div class="kb-plate" id="evo80Plate"></div>
             </div>
@@ -296,8 +286,6 @@
 
   <script src="words-en.js"></script>
   <script src="words-zh.js"></script>
-  <script src="vendor/three.min.js"></script>
-  <script src="keyboard3d.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
